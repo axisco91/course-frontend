@@ -10,6 +10,7 @@ import { AuthContext } from 'src/context/AuthContext'
 import { useDispatch, useSelector } from 'react-redux'
 import { RootState } from 'src/reducers/types/types'
 
+import { calendarKinds, getCalendarPresentation, CalendarKind } from './calendarPresentation'
 import CalendarTracingDialog from './CalendarTracingDialog'
 import CalendarChoresDialog from './CalendarChoresDialog'
 import TracingsModal from 'src/views/tracings/TracingsModal'
@@ -324,7 +325,7 @@ const Calendar = () => {
               Cargando calendario...
             </Typography>
           ) : null}
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 4, gap: 2 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', mb: 4, gap: 2 }}>
             <Box sx={{ display: 'flex', gap: 2 }}>
               <Button variant='contained' color='secondary' onClick={() => navigateMonth(-1)}>
                 <Icon icon='tabler:chevron-left' fontSize={18} />
@@ -334,7 +335,8 @@ const Calendar = () => {
               </Button>
             </Box>
 
-            <Typography variant='h4' fontWeight={800} sx={{ textTransform: 'capitalize' }}>
+            <Typography variant='h4' fontWeight={800} sx={{ textTransform: 'capitalize', textAlign: 'center',
+              order: { xs: -1, sm: 0 }, width: { xs: '100%', sm: 'auto' } }}>
               {dayjs(monthStart).format('MMMM [de] YYYY')}
             </Typography>
 
@@ -342,17 +344,43 @@ const Calendar = () => {
               <Icon icon='tabler:chevron-right' fontSize={18} />
             </Button>
           </Box>
+          <Box aria-label='Leyenda del calendario' sx={{ mb: 4 }}>
+            <Typography variant='subtitle2' sx={{ mb: 2, fontWeight: 700 }}>Leyenda de eventos</Typography>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+              {(['start', 'end', 'contract_start', 'contract_end',
+                ...(displayData === 'tracings' ? ['quarter', 'half', 'three_quarters'] : [])] as CalendarKind[]).map(kind => {
+                const visual = calendarKinds[kind]
+
+                return (
+                  <Box key={kind} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 1,
+                    borderRadius: 1, backgroundColor: visual.background, color: visual.text,
+                    borderLeft: `4px solid ${visual.color}`, fontSize: 12 }}>
+                    {visual.label}
+                  </Box>
+                )
+              })}
+            </Box>
+            <Typography variant='caption' component='p' sx={{ mt: 2 }} color='text.secondary'>
+              El color indica el tipo de evento. Las etiquetas indican su estado. Pulsa un evento para ver el detalle del día.
+            </Typography>
+            <Typography variant='caption' component='p' color='text.secondary'>
+              {displayData === 'tracings'
+                ? 'Fondo más claro: mensaje pendiente o sin estado informado. Fondo más intenso: mensaje enviado o tarea con curso registrado.'
+                : 'Fondo más claro: sin curso registrado. Fondo más intenso: con curso registrado. Una fecha pasada no indica que la tarea esté completada.'}
+            </Typography>
+          </Box>
           <Box
             sx={{
               maxHeight: 600,
               overflowY: 'auto',
-              overflowX: 'hidden'
+              overflowX: 'auto'
             }}
           >
             <Box
               sx={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+                minWidth: 840,
                 borderTop: theme => `1px solid ${theme.palette.divider}`,
                 borderLeft: theme => `1px solid ${theme.palette.divider}`
               }}
@@ -406,30 +434,55 @@ const Calendar = () => {
                         {cell.dayNumber}
                       </Typography>
 
-                      {dayEvents.map((event, index) => (
+                      {dayEvents.map((event, index) => {
+                        const presentation = getCalendarPresentation(event, dayjs().format('YYYY-MM-DD'))
+
+                        return (
                         <Box
                           key={`${cell.key}-${index}`}
+                          component='button'
+                          type='button'
+                          title={event?.title}
                           onClick={evt => {
                             evt.stopPropagation()
                             handleEventClick({ event: { start: cell.date }, jsEvent: evt })
                           }}
                           sx={{
-                            mb: 0.75,
+                            display: 'block',
+                            width: '100%',
+                            textAlign: 'left',
+                            fontFamily: 'inherit',
+                            cursor: 'pointer',
+                            border: `1px solid ${presentation.color}`,
+                            borderLeftWidth: 4,
+                            '&:hover': { boxShadow: 2 },
+                            '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
+                            mb: 1,
                             px: 1,
                             py: 0.5,
                             borderRadius: 1,
                             fontSize: 12,
                             lineHeight: 1.2,
-                            color: event?.textColor ?? '#fff',
-                            backgroundColor: event?.color ?? 'primary.main',
+                            color: presentation.text,
+                            backgroundColor: presentation.background,
                             whiteSpace: 'normal',
                             wordBreak: 'break-word',
                             overflowWrap: 'anywhere'
                           }}
                         >
-                          {event?.title}
+                          <Box component='span' sx={{ display: 'block', fontWeight: 800, mb: 0.5 }}>{presentation.label}</Box>
+                          <Box component='span' sx={{ display: 'block' }}>{presentation.details}</Box>
+                          {presentation.company ? <Box component='span' sx={{ display: 'block', mt: 0.5 }}>{presentation.company}</Box> : null}
+                          {presentation.statuses.map(status => (
+                            <Box component='span' key={status.label} sx={{ display: 'flex', alignItems: 'center', gap: 0.5,
+                              mt: 1, fontSize: 11, fontWeight: 600 }}>
+                              <Icon icon={status.icon} fontSize={14} />
+                              {status.label}
+                            </Box>
+                          ))}
                         </Box>
-                      ))}
+                        )
+                      })}
                     </Box>
                   ) : null}
                 </Box>

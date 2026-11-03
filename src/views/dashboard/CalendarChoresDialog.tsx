@@ -34,14 +34,6 @@ const ymd = (d?: any) => {
   return ''
 }
 
-const isPastCalendarDay = (date: string) => {
-  if (!date) return false
-  const d = dayjs(date, 'YYYY-MM-DD', true)
-  if (!d.isValid()) return false
-
-  return d.endOf('day').valueOf() < dayjs().startOf('day').valueOf()
-}
-
 const hasRegisteredCourse = (item: any) => item?.course_id != null || item?.course?.id != null || item?.courseId != null
 
 const getTrainingElementStart = (item: any) =>
@@ -197,7 +189,6 @@ const CalendarChoresDialog = ({
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
             {choresForDay.map((item: any) => {
-              const isDone = isPastCalendarDay(item?.taskDate ?? '')
               const registeredCourse = Boolean(item?.registeredCourse)
 
               return (
@@ -206,8 +197,8 @@ const CalendarChoresDialog = ({
                   sx={{
                     p: 2,
                     borderRadius: 1,
-                    border: theme => `1px solid ${registeredCourse || isDone ? '#c5e4e4' : theme.palette.divider}`,
-                    backgroundColor: registeredCourse || isDone ? '#edf8f7' : 'background.paper',
+                    border: theme => `1px solid ${registeredCourse ? '#c5e4e4' : theme.palette.divider}`,
+                    backgroundColor: registeredCourse ? '#edf8f7' : 'background.paper',
                     display: 'flex',
                     justifyContent: 'space-between',
                     gap: 2,

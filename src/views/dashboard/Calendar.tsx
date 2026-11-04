@@ -76,6 +76,7 @@ const normalizeKeyPart = (value: any) => removeAccents(String(value ?? '').toLow
 
 const isHiddenTracingViewEvent = (event: any) => {
   if (event?.type !== 'trainingContract') return false
+  if (event?.meta?.source === 'trainingContractMain') return false
 
   const eventKind = String(event?.meta?.raw?.event_kind ?? '').toLowerCase()
   const courseId = Number(event?.meta?.raw?.course_id ?? 0)
@@ -102,6 +103,7 @@ const dedupeTracingViewEvents = (items: any[]) => {
     const tracing = event?.meta?.tracing
     const key = [
       ymd(event?.start),
+      event?.type === 'mainContract' ? 'contract' : 'formation',
       getEventOrder(event),
       normalizeKeyPart(
         tracing

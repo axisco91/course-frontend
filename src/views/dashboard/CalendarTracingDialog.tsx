@@ -119,6 +119,7 @@ const getEntrySourcePriority = (entry: any) => {
 
 const isHiddenTracingEntryEvent = (event: any) => {
   if (event?.type !== 'trainingContract') return false
+  if (event?.meta?.source === 'trainingContractMain') return false
 
   const eventKind = String(event?.meta?.raw?.event_kind ?? '').toLowerCase()
   const courseId = Number(event?.meta?.raw?.course_id ?? 0)
@@ -134,6 +135,7 @@ const dedupeEntries = (entries: any[]) => {
 
   for (const entry of entries) {
     const key = [
+      entry?.kind === 'mainContract' ? 'contract' : 'formation',
       getEntryOrder(entry),
       normalizeKeyPart(entry?.studentName),
       normalizeKeyPart(entry?.courseLabel),

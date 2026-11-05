@@ -1641,6 +1641,9 @@ const TrainingContractGeneralTab: React.FC<Props> = ({ open, mode, trainingContr
           <Grid item xs={12} md={6} />
 
           <Grid item xs={12}>
+            <Typography variant='body2' sx={{ mb: 3 }}>
+              Las horas editables de cada año corresponden al período de este contrato o prórroga, sin incluir contratos anteriores. El primer año finalizado se conserva como histórico.
+            </Typography>
             <Grid container spacing={4} columns={{ xs: 1, md: 5 }}>
               <Grid item xs={1}>
                 <Controller

@@ -2,6 +2,8 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'r
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
+import Chip from '@mui/material/Chip'
+import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
@@ -25,6 +27,15 @@ type Props = {
   open: boolean
   companyId: number | null // ⚠️ si realmente es companyId, renómbralo aquí y en el fetch
   active?: boolean
+}
+
+const NO_TYPE_KEY = '__NO_TYPE__'
+
+const parseDdMmYyyy = (value: unknown) => {
+  const parts = String(value ?? '').split('/')
+  if (parts.length !== 3) return String(value ?? '')
+
+  return `${parts[2]}-${parts[1]}-${parts[0]}`
 }
 
 const CompanyCoursesTable = ({ open, companyId, active = true }: Props) => {
@@ -105,6 +116,7 @@ const CompanyCoursesTable = ({ open, companyId, active = true }: Props) => {
         headerName: t('Beginning'),
         headerAlign: 'center',
         align: 'center',
+        sortComparator: (v1: any, v2: any) => parseDdMmYyyy(v1).localeCompare(parseDdMmYyyy(v2)),
         renderCell: (params: GridRenderCellParams) => (
           <Typography variant='body2'>{params.row?.beginning ?? ''}</Typography>
         )
@@ -116,6 +128,7 @@ const CompanyCoursesTable = ({ open, companyId, active = true }: Props) => {
         headerName: t('End'),
         headerAlign: 'center',
         align: 'center',
+        sortComparator: (v1: any, v2: any) => parseDdMmYyyy(v1).localeCompare(parseDdMmYyyy(v2)),
         renderCell: (params: GridRenderCellParams) => <Typography variant='body2'>{params.row?.end ?? ''}</Typography>
       },
       {
@@ -125,8 +138,9 @@ const CompanyCoursesTable = ({ open, companyId, active = true }: Props) => {
         headerName: t('Type'),
         headerAlign: 'center',
         align: 'center',
+        valueGetter: (params: any) => params.row?.course_type?.name ?? params.row?.course_type_name ?? '',
         renderCell: (params: GridRenderCellParams) => (
-          <Typography variant='body2'>{params.row?.course_type?.name ?? ''}</Typography>
+          <Typography variant='body2'>{params.row?.course_type?.name ?? params.row?.course_type_name ?? ''}</Typography>
         )
       }
     ]
@@ -172,7 +186,7 @@ const CompanyCoursesTable = ({ open, companyId, active = true }: Props) => {
   }, [t, canViewStudents, dispatch])
 
   const [rows, setRows] = useState<any[]>([])
-  const [total, setTotal] = useState(0)
+  const [selectedType, setSelectedType] = useState<string>('ALL')
   const [loading, setLoading] = useState(false)
 
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 10 })
@@ -181,33 +195,23 @@ const CompanyCoursesTable = ({ open, companyId, active = true }: Props) => {
   const reqIdRef = useRef(0)
 
   const fetchCourses = useCallback(async () => {
-    if (!open || !companyId) return
+    if (!open || !active || !companyId) return
 
     const myReqId = ++reqIdRef.current
     setLoading(true)
 
     try {
-      const field = sortModel?.[0]?.field ?? 'name'
-      const dir = sortModel?.[0]?.sort ?? 'asc'
-      const sort = dir === 'asc' ? field : `-${field}`
-
-      const res = await companyCourses(companyId, {
-        perPage: paginationModel.pageSize,
-        page: paginationModel.page + 1,
-        sort
-      })
+      const res = await companyCourses(companyId, {})
 
       if (myReqId !== reqIdRef.current) return
 
-      setTotal(res.data?.data?.meta?.total ?? 0)
       setRows(res.data?.data?.courses ?? [])
-      console.log(res.data?.data?.courses)
     } catch (error) {
       if (myReqId === reqIdRef.current) handleErrorRef.current(error, logoutRef.current)
     } finally {
       if (myReqId === reqIdRef.current) setLoading(false)
     }
-  }, [open, active, companyId, paginationModel.page, paginationModel.pageSize, sortModel])
+  }, [open, active, companyId])
 
   useEffect(() => {
     fetchCourses()
@@ -215,28 +219,81 @@ const CompanyCoursesTable = ({ open, companyId, active = true }: Props) => {
 
   useEffect(() => {
     if (!open || !companyId) return
+    setSelectedType('ALL')
     setPaginationModel(prev => (prev.page === 0 ? prev : { ...prev, page: 0 }))
   }, [open, companyId])
+
+  const typeOptions = useMemo(() => {
+    const counts = new Map<string, number>()
+    rows.forEach(row => {
+      const rawType = String(row?.course_type?.name ?? row?.course_type_name ?? '').trim()
+      const key = rawType || NO_TYPE_KEY
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    })
+
+    return Array.from(counts.entries()).map(([key, count]) => ({
+      key,
+      label: key === NO_TYPE_KEY ? t('No type') : key,
+      count
+    }))
+  }, [rows, t])
+
+  const filteredRows = useMemo(() => {
+    if (selectedType === 'ALL') return rows
+
+    return rows.filter(row => {
+      const rawType = String(row?.course_type?.name ?? row?.course_type_name ?? '').trim()
+      const key = rawType || NO_TYPE_KEY
+
+      return key === selectedType
+    })
+  }, [rows, selectedType])
 
   return (
     <Card>
       <CardContent>
-        <Box>
+        <Box sx={{ mb: 3 }}>
           <Button variant='contained' sx={{ mr: 4 }} type='button' color='warning' onClick={obtainExcel}>
             <Icon icon='tabler:download' fontSize={20} />
             {t('Download List')}
           </Button>
         </Box>
+
+        {rows.length > 0 && (
+          <Stack direction='row' spacing={1} flexWrap='wrap' useFlexGap sx={{ mb: 3 }}>
+            <Chip
+              label={`${t('All')} (${rows.length})`}
+              color={selectedType === 'ALL' ? 'primary' : 'default'}
+              variant={selectedType === 'ALL' ? 'filled' : 'outlined'}
+              onClick={() => {
+                setSelectedType('ALL')
+                setPaginationModel(prev => ({ ...prev, page: 0 }))
+              }}
+            />
+            {typeOptions.map(opt => (
+              <Chip
+                key={opt.key}
+                label={`${opt.label} (${opt.count})`}
+                color={selectedType === opt.key ? 'primary' : 'default'}
+                variant={selectedType === opt.key ? 'filled' : 'outlined'}
+                onClick={() => {
+                  setSelectedType(opt.key)
+                  setPaginationModel(prev => ({ ...prev, page: 0 }))
+                }}
+              />
+            ))}
+          </Stack>
+        )}
+
         <Box sx={{ height: '60vh', width: '100%' }}>
           <DataGrid
             disableColumnFilter
             disableRowSelectionOnClick
-            rows={rows}
+            rows={filteredRows}
             columns={columns}
-            rowCount={total}
             loading={loading}
-            paginationMode='server'
-            sortingMode='server'
+            paginationMode='client'
+            sortingMode='client'
             pageSizeOptions={[10, 25, 50, 100]}
             paginationModel={paginationModel}
             onPaginationModelChange={model => {
@@ -244,7 +301,7 @@ const CompanyCoursesTable = ({ open, companyId, active = true }: Props) => {
             }}
             sortModel={sortModel}
             onSortModelChange={model => {
-              const next = model?.length ? model : [{ field: 'name', sort: 'asc' }]
+              const next: GridSortModel = model?.length ? model : [{ field: 'name', sort: 'asc' }]
               setSortModel(prev => {
                 const p0 = prev?.[0]
                 const n0 = next?.[0]

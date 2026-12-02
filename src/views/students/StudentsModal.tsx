@@ -16,6 +16,7 @@ import { styled } from '@mui/material/styles'
 import Icon from 'src/@core/components/icon'
 import StudentsGeneralTab from './StudentsGeneralTab'
 import StudentsCoursesTable from './StudentsCoursesTable'
+import StudentsTrainingContractsTable from './StudentsTrainingContractsTable'
 import { useSelector } from 'react-redux'
 import { RootState } from 'src/reducers/types/types'
 import { useTranslation } from 'react-i18next'
@@ -68,6 +69,8 @@ const StudentModal: React.FC<StudentModalProps> = ({ open, onClose, mode, studen
 
   const userPermissions = useSelector((state: RootState) => state.auth.permissions)
   const canUpdate = Array.isArray(userPermissions) && userPermissions.includes('edit.students')
+  const canViewTrainingContracts =
+    Array.isArray(userPermissions) && userPermissions.includes('read.training_contracts')
 
   const [modeUi, setModeUi] = useState<Mode>(mode)
 
@@ -77,6 +80,7 @@ const StudentModal: React.FC<StudentModalProps> = ({ open, onClose, mode, studen
 
   // ✅ courses solo si hay id
   const coursesEnabled = hasStudentId
+  const trainingContractsEnabled = hasStudentId && canViewTrainingContracts
 
   // ✅ modo efectivo para el GeneralTab
   const effectiveMode: Mode = isCreate ? 'create' : canUpdate ? modeUi : 'view'
@@ -123,11 +127,12 @@ const StudentModal: React.FC<StudentModalProps> = ({ open, onClose, mode, studen
     }
   }, [open, studentId, modeUi, canUpdate])
 
-  // ✅ si Courses no está disponible, fuerza tab General
+  // ✅ si Courses o Training Contracts no están disponibles, fuerza tab General
   useEffect(() => {
     if (!open) return
     if (!coursesEnabled && tab === 1) setTab(0)
-  }, [open, coursesEnabled, tab])
+    if (!trainingContractsEnabled && tab === 2) setTab(0)
+  }, [open, coursesEnabled, trainingContractsEnabled, tab])
 
   const handleLoadedStudent = useCallback((s: any) => {
     setStudentName(`${s?.name ?? ''} ${s?.surname ?? ''}`.trim())
@@ -157,6 +162,9 @@ const StudentModal: React.FC<StudentModalProps> = ({ open, onClose, mode, studen
         <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Tab label={t('General')} />
           <Tab label={t('Courses')} disabled={!coursesEnabled} />
+          {canViewTrainingContracts && (
+            <Tab label={t('Training Contracts')} disabled={!trainingContractsEnabled} />
+          )}
         </Tabs>
 
         {/* ✅ Toggle SOLO en General y SOLO si NO es create */}
@@ -191,6 +199,14 @@ const StudentModal: React.FC<StudentModalProps> = ({ open, onClose, mode, studen
         <TabPanel value={tab} index={1}>
           {open && coursesEnabled && tab === 1 && <StudentsCoursesTable open={open} studentId={studentId} />}
         </TabPanel>
+
+        {canViewTrainingContracts && (
+          <TabPanel value={tab} index={2}>
+            {open && trainingContractsEnabled && tab === 2 && (
+              <StudentsTrainingContractsTable open={open} studentId={studentId} />
+            )}
+          </TabPanel>
+        )}
       </DialogContent>
     </Dialog>
   )

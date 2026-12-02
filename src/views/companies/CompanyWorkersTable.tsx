@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'r
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import CardContent from '@mui/material/CardContent'
+import Chip from '@mui/material/Chip'
 import Typography from '@mui/material/Typography'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
@@ -72,6 +73,31 @@ const CompanyWorkersTable = ({ open, companyId, active = true }: Props) => {
         headerAlign: 'center',
         align: 'center',
         renderCell: (params: GridRenderCellParams) => <Typography variant='body2'>{params.row?.dni ?? ''}</Typography>
+      },
+      {
+        flex: 0.14,
+        minWidth: 120,
+        field: 'status',
+        headerName: t('Status'),
+        headerAlign: 'center',
+        align: 'center',
+        valueGetter: (params: any) => (Number(params.row?.active) === 1 ? t('Active') : t('Inactive')),
+        renderCell: (params: GridRenderCellParams) => {
+          const isActive = Number(params.row?.active) === 1
+
+          return (
+            <Chip
+              label={isActive ? t('Active') : t('Inactive')}
+              color={isActive ? 'success' : 'error'}
+              variant='filled'
+              size='small'
+              sx={{
+                fontWeight: 600,
+                minWidth: 80
+              }}
+            />
+          )
+        }
       }
     ]
 
@@ -116,7 +142,6 @@ const CompanyWorkersTable = ({ open, companyId, active = true }: Props) => {
   }, [t, canViewStudents, dispatch])
 
   const [rows, setRows] = useState<any[]>([])
-  const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(false)
 
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 10 })
@@ -125,32 +150,23 @@ const CompanyWorkersTable = ({ open, companyId, active = true }: Props) => {
   const reqIdRef = useRef(0)
 
   const fetchWorkers = useCallback(async () => {
-    if (!open || !companyId) return
+    if (!open || !active || !companyId) return
 
     const myReqId = ++reqIdRef.current
     setLoading(true)
 
     try {
-      const field = sortModel?.[0]?.field ?? 'name'
-      const dir = sortModel?.[0]?.sort ?? 'asc'
-      const sort = dir === 'asc' ? field : `-${field}`
-
-      const res = await companyStudents(companyId, {
-        perPage: paginationModel.pageSize,
-        page: paginationModel.page + 1,
-        sort
-      })
+      const res = await companyStudents(companyId, {})
 
       if (myReqId !== reqIdRef.current) return
 
-      setTotal(res.data?.data?.meta?.total ?? 0)
       setRows(res.data?.data?.students ?? res.data?.data?.registrations ?? [])
     } catch (error) {
       if (myReqId === reqIdRef.current) handleErrorRef.current(error, logoutRef.current)
     } finally {
       if (myReqId === reqIdRef.current) setLoading(false)
     }
-  }, [open, active, companyId, paginationModel.page, paginationModel.pageSize, sortModel])
+  }, [open, active, companyId])
 
   useEffect(() => {
     fetchWorkers()
@@ -170,10 +186,9 @@ const CompanyWorkersTable = ({ open, companyId, active = true }: Props) => {
             disableRowSelectionOnClick
             rows={rows}
             columns={columns}
-            rowCount={total}
             loading={loading}
-            paginationMode='server'
-            sortingMode='server'
+            paginationMode='client'
+            sortingMode='client'
             pageSizeOptions={[10, 25, 50, 100]}
             paginationModel={paginationModel}
             onPaginationModelChange={model => {
@@ -181,7 +196,7 @@ const CompanyWorkersTable = ({ open, companyId, active = true }: Props) => {
             }}
             sortModel={sortModel}
             onSortModelChange={model => {
-              const next = model?.length ? model : [{ field: 'name', sort: 'asc' }]
+              const next: GridSortModel = model?.length ? model : [{ field: 'name', sort: 'asc' }]
               setSortModel(prev => {
                 const p0 = prev?.[0]
                 const n0 = next?.[0]

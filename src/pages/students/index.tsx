@@ -29,6 +29,10 @@ import StudentModal from 'src/views/students/StudentsModal'
 import CoursesModal from 'src/views/courses/CoursesModal'
 import { courseActions } from 'src/reducers/courses/CourseReducer'
 import CompaniesModal from 'src/views/companies/CompaniesModal'
+import TracingsModal from 'src/views/tracings/TracingsModal'
+import { tracingActions } from 'src/reducers/tracings/TracingReducer'
+import TrainingContractsModal from 'src/views/training-contracts/TrainingContractsModal'
+import { trainingContractActions } from 'src/reducers/trainingContracts/TrainingContractReducer'
 import { courseStatusActions } from 'src/reducers/courses/CourseStatusReducer'
 import { courseTypeActions } from 'src/reducers/courses/CourseTypeReducer'
 import { centerActions } from 'src/reducers/centers/CenterReducer'
@@ -53,6 +57,12 @@ const Students = () => {
   const companyModalOpen = useSelector((state: RootState) => state.company.modalOpen)
   const companyModalMode = useSelector((state: RootState) => state.company.modalMode)
   const companyId = useSelector((state: RootState) => state.company.id)
+  const tracingModalOpen = useSelector((state: RootState) => state.tracing.modalOpen)
+  const tracingModalMode = useSelector((state: RootState) => state.tracing.modalMode)
+  const tracingId = useSelector((state: RootState) => state.tracing.id)
+  const trainingContractModalOpen = useSelector((state: RootState) => state.trainingContract.modalOpen)
+  const trainingContractModalMode = useSelector((state: RootState) => state.trainingContract.modalMode)
+  const trainingContractId = useSelector((state: RootState) => state.trainingContract.id)
 
   useEffect(() => {
     dispatch(courseActions.closeCourseModal())
@@ -64,6 +74,12 @@ const Students = () => {
     // unmount
     dispatch(companyActions.closeCompanyModal())
     dispatch(companyActions.setId(null))
+
+    dispatch(tracingActions.closeTracingModal())
+    dispatch(tracingActions.setId(null))
+
+    dispatch(trainingContractActions.closeTrainingContractModal())
+    dispatch(trainingContractActions.setId(null))
   }, [dispatch])
 
   // ✅ IMPORTANTE: useEffect con dependencias (evita recarga infinita)
@@ -163,6 +179,18 @@ const Students = () => {
                 mode={companyModalMode}
                 companyId={companyId}
                 onClose={() => dispatch(companyActions.closeCompanyModal())}
+              />
+              <TracingsModal
+                open={tracingModalOpen}
+                mode={tracingModalMode}
+                tracingId={tracingId}
+                onClose={() => dispatch(tracingActions.closeTracingModal())}
+              />
+              <TrainingContractsModal
+                open={trainingContractModalOpen}
+                mode={trainingContractModalMode}
+                trainingContractId={trainingContractId}
+                onClose={() => dispatch(trainingContractActions.closeTrainingContractModal())}
               />
               <StudentsDelete />
             </Card>

@@ -31,6 +31,7 @@ import { getTrainingActions } from 'src/api/api'
 
 // ** Redux actions (✅ cambia si tu reducer se llama distinto)
 import { trainingActionActions } from 'src/reducers/trainingActions/TrainingActionReducer'
+
 type SortType = 'asc' | 'desc' | undefined | null
 
 const TrainingActionsTable = () => {

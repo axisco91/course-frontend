@@ -1,6 +1,6 @@
 // LiquidationsGeneralTab.tsx
 import React, { Fragment, useContext, useEffect, useMemo, useState } from 'react'
-import { Alert, Box, Button, Chip, Grid, IconButton, Typography } from '@mui/material'
+import { Alert, Autocomplete, Box, Button, Chip, CircularProgress, Grid, IconButton, Typography } from '@mui/material'
 import Icon from 'src/@core/components/icon'
 import CustomTextField from 'src/@core/components/mui/text-field'
 
@@ -18,7 +18,13 @@ import SavingDialog from '../components/SavingDialog'
 import { generalActions } from 'src/reducers/general/GeneralReducer'
 
 // ✅ APIs
-import { createWebPlatform, editWebPlatform, getMoodlePlatformDiagnostics, getWebPlatform } from 'src/api/api'
+import {
+  createWebPlatform,
+  editWebPlatform,
+  getMoodlePlatformDiagnostics,
+  getMoodlePlatformUsers,
+  getWebPlatform
+} from 'src/api/api'
 
 // ✅ reducer
 import { webPlatformActions } from 'src/reducers/trainingActions/WebPlatformReducer'
@@ -35,6 +41,7 @@ type FormValues = {
   name: string
   url: string
   token: string
+  keys_sender_username: string
 }
 
 interface WebPlatformsGeneralTabProps {
@@ -64,6 +71,8 @@ const WebPlatformsGeneralTab: React.FC<WebPlatformsGeneralTabProps> = ({
   const [tokenConfigured, setTokenConfigured] = useState(false)
   const [requiredMoodleUsernames, setRequiredMoodleUsernames] = useState<string[]>([])
   const [requiredMoodleRoleShortnames, setRequiredMoodleRoleShortnames] = useState<string[]>([])
+  const [moodleUsers, setMoodleUsers] = useState<Array<{ id: number; username: string; fullname: string; email: string }>>([])
+  const [loadingMoodleUsers, setLoadingMoodleUsers] = useState(false)
   const [connectionStatus, setConnectionStatus] = useState<{
     type: 'idle' | 'success' | 'error'
     message?: string
@@ -73,7 +82,8 @@ const WebPlatformsGeneralTab: React.FC<WebPlatformsGeneralTabProps> = ({
     () => ({
       name: '',
       url: '',
-      token: ''
+      token: '',
+      keys_sender_username: 'dinamizador'
     }),
     []
   )
@@ -123,7 +133,8 @@ const WebPlatformsGeneralTab: React.FC<WebPlatformsGeneralTabProps> = ({
         reset({
           name: l.name ?? '',
           url: l.url ?? '',
-          token: l.token ?? ''
+          token: l.token ?? '',
+          keys_sender_username: l.keys_sender_username ?? 'dinamizador'
         })
         setTokenConfigured(Boolean(l.token_configured))
         const usernames = Array.isArray(l.required_moodle_usernames) ? l.required_moodle_usernames : []
@@ -132,6 +143,23 @@ const WebPlatformsGeneralTab: React.FC<WebPlatformsGeneralTabProps> = ({
           usernames.map((username: string) => l.required_moodle_roles?.[username] ?? '')
         )
         setConnectionStatus({ type: 'idle' })
+        if (l.url && l.token_configured) {
+          setLoadingMoodleUsers(true)
+          getMoodlePlatformUsers(webPlatformId)
+            .then(usersRes => {
+              if (!cancelled) {
+                setMoodleUsers(Array.isArray(usersRes.data?.data?.users) ? usersRes.data.data.users : [])
+              }
+            })
+            .catch(() => {
+              if (!cancelled) setMoodleUsers([])
+            })
+            .finally(() => {
+              if (!cancelled) setLoadingMoodleUsers(false)
+            })
+        } else {
+          setMoodleUsers([])
+        }
       } catch (error) {
         if (!cancelled) handleError(error, logout)
       } finally {
@@ -178,6 +206,7 @@ const WebPlatformsGeneralTab: React.FC<WebPlatformsGeneralTabProps> = ({
       formData.append('name', data.name ?? '')
       formData.append('url', data.url ?? '')
       formData.append('token', data.token ?? '')
+      formData.append('keys_sender_username', data.keys_sender_username?.trim() ?? '')
       usernames.forEach(username => formData.append('required_moodle_usernames[]', username))
       roleShortnames.forEach(role => formData.append('required_moodle_role_shortnames[]', role))
 
@@ -259,6 +288,52 @@ const WebPlatformsGeneralTab: React.FC<WebPlatformsGeneralTabProps> = ({
               name='token'
               control={control}
               render={({ field }) => <CustomTextField fullWidth label={t('Token')} {...field} />}
+            />
+          </Grid>
+          <Grid item xs={12} md={12}>
+            <Controller
+              name='keys_sender_username'
+              control={control}
+              render={({ field }) => (
+                <Autocomplete
+                  freeSolo
+                  disabled={readOnly}
+                  loading={loadingMoodleUsers}
+                  options={moodleUsers.map(user => user.username)}
+                  value={field.value ?? ''}
+                  onChange={(_, newValue) => field.onChange(typeof newValue === 'string' ? newValue : '')}
+                  onInputChange={(_, newInputValue, reason) => {
+                    if (reason === 'input' || reason === 'clear') {
+                      field.onChange(newInputValue)
+                    }
+                  }}
+                  getOptionLabel={option => {
+                    const matched = moodleUsers.find(user => user.username === option)
+                    if (!matched) return option
+
+                    const extra = [matched.fullname, matched.email].filter(Boolean).join(' · ')
+                    return extra ? `${matched.username} (${extra})` : matched.username
+                  }}
+                  renderInput={params => (
+                    <CustomTextField
+                      {...params}
+                      fullWidth
+                      label='Usuario remitente envío claves (Moodle)'
+                      placeholder='dinamizador'
+                      helperText='Si se deja vacío, se usará "dinamizador". Debe estar matriculado como profesor en Moodle.'
+                      InputProps={{
+                        ...params.InputProps,
+                        endAdornment: (
+                          <>
+                            {loadingMoodleUsers ? <CircularProgress color='inherit' size={18} /> : null}
+                            {params.InputProps.endAdornment}
+                          </>
+                        )
+                      }}
+                    />
+                  )}
+                />
+              )}
             />
           </Grid>
           <Grid item xs={12}>

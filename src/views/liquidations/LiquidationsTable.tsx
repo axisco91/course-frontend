@@ -28,6 +28,7 @@ import { getLiquidations } from 'src/api/api'
 
 // ✅ Redux (cámbialo a tu reducer real)
 import { liquidationActions } from 'src/reducers/liquidations/LiquidationReducer'
+
 type SortType = 'asc' | 'desc' | undefined | null
 
 const LiquidationsTable = () => {

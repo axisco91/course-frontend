@@ -526,6 +526,8 @@ export const editWebPlatform = (id, data) => authInstance.put(`/web-platforms/${
 export const deleteWebPlatform = id => authInstance.delete(`web-platforms/${id}`)
 export const getMoodlePlatformCourses = platformId => authInstance.get(`/moodle/platforms/${platformId}/courses`)
 export const getMoodlePlatformCategories = platformId => authInstance.get(`/moodle/platforms/${platformId}/categories`)
+export const getMoodlePlatformUsers = (platformId, params = {}) =>
+  authInstance.get(`/moodle/platforms/${platformId}/users`, { params })
 export const getMoodlePlatformDiagnostics = platformId => authInstance.get(`/moodle/platforms/${platformId}/diagnostics`)
 export const getMoodleTemplates = trainingActionId => authInstance.get(`/moodle/training-actions/${trainingActionId}/templates`)
 export const saveMoodleTemplate = (trainingActionId, data) => authInstance.put(`/moodle/training-actions/${trainingActionId}/template`, data)

@@ -26,6 +26,7 @@ import { AuthContext } from 'src/context/AuthContext'
 import LoadingDialog from 'src/views/components/LoadingDialog'
 import { getStudents } from 'src/api/api'
 import { studentActions } from 'src/reducers/students/StudentReducer'
+
 type SortType = 'asc' | 'desc' | undefined | null
 
 const StudentsTable = () => {

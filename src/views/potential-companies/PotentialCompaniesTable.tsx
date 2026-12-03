@@ -10,6 +10,7 @@ import { useErrorHandler } from 'src/hooks/useErrorHandler'
 import { AuthContext } from 'src/context/AuthContext'
 import { getPotentialCompanies } from 'src/api/api'
 import { potentialCompanyActions } from 'src/reducers/company/PotentialCompanyReducer'
+
 type SortType = 'asc' | 'desc' | undefined | null
 
 const PotentialCompaniesTable = () => {

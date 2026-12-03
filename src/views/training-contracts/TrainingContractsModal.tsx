@@ -2,6 +2,7 @@ import React, { ReactElement, Ref, forwardRef, useCallback, useContext, useEffec
 import {
   Box,
   Button,
+  Chip,
   Dialog,
   DialogContent,
   Fade,
@@ -168,6 +169,13 @@ const TrainingContractsModal: React.FC<TrainingContractsModalProps> = ({
 
   const effectiveMode: Mode = isCreate ? 'create' : canUpdate ? modeUi : 'view'
 
+  const contractSequence = Number(currentContract?.extension_sequence ?? 0)
+  const contractStageLabel =
+    !isCreate && currentContract
+      ? currentContract.contract_type ||
+        (contractSequence === 0 ? 'Contrato inicial' : `${contractSequence}.ª prórroga`)
+      : null
+
   // called by GeneralTab when data loaded
   const handleLoaded = useCallback(
     (tc: any) => {
@@ -225,9 +233,20 @@ const TrainingContractsModal: React.FC<TrainingContractsModalProps> = ({
               Contrato anterior
             </Button>
           ) : null}
-          <Typography variant='h5' sx={{ fontWeight: 700 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
+            <Typography variant='h5' sx={{ fontWeight: 700, textAlign: 'center' }}>
             {isCreate ? t('New training contract') : title || t('Training contract')}
-          </Typography>
+            </Typography>
+            {contractStageLabel ? (
+              <Chip
+                size='small'
+                label={contractStageLabel}
+                color={contractSequence > 0 ? 'info' : 'primary'}
+                variant='outlined'
+                sx={{ fontWeight: 600 }}
+              />
+            ) : null}
+          </Box>
           {!isCreate && (currentContract?.previous_contract_id || currentContract?.next_contract_id) ? (
             <Button
               size='small'

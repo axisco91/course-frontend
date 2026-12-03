@@ -54,7 +54,10 @@ const variableLabels: Record<string, string> = {
   remaining_units: 'Contenidos pendientes',
   remaining_activities: 'Actividades pendientes',
   progress_message: 'Resumen del progreso',
-  company_tutor_name: 'Tutor laboral de la empresa'
+  company_tutor_name: 'Tutor laboral de la empresa',
+  platform_url: 'URL de la plataforma web',
+  student_password: 'Contraseña del alumno',
+  course_schedule: 'Horario del curso'
 }
 
 const previewValues: Record<string, string> = {
@@ -72,7 +75,10 @@ const previewValues: Record<string, string> = {
   remaining_units: '2',
   remaining_activities: '1',
   progress_message: 'Actualmente te quedan 12 horas de conexión, 2 contenidos y 1 actividad por completar.',
-  company_tutor_name: 'Ezequiel'
+  company_tutor_name: 'Ezequiel',
+  platform_url: 'https://avzformacion.com/aula',
+  student_password: 'Avz.2026',
+  course_schedule: '16:00 a 18:30'
 }
 
 const replacePreviewVariables = (value: string) =>

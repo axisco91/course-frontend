@@ -31,6 +31,7 @@ import { getCompanies } from 'src/api/api'
 
 // ** Redux actions
 import { companyActions } from 'src/reducers/company/CompanyReducer'
+
 type SortType = 'asc' | 'desc' | undefined | null
 
 const CompaniesTable = () => {

@@ -31,6 +31,7 @@ import { getAdvisors } from 'src/api/api'
 
 // ** Redux actions (ajusta paths/nombres si difieren)
 import { advisorActions } from 'src/reducers/advisors/AdvisorReducer'
+
 type SortType = 'asc' | 'desc' | undefined | null
 
 const AdvisorsTable = () => {

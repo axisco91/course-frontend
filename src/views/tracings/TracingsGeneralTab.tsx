@@ -222,6 +222,7 @@ type FormValues = {
   half_date_sent: string
   three_quarters_date_sent: string
   final_date_sent: string
+  keys_date_sent: string
 
   // toggles (EDIT)
   welcome_message: boolean
@@ -230,6 +231,7 @@ type FormValues = {
   three_quarters_message: boolean
   final_message: boolean
   one_week_message: boolean
+  keys_message: boolean
 
   // other
   follow_up_date: string
@@ -318,6 +320,7 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
   const [threeQuartersReview, setThreeQuartersReview] = useState<ThreeQuartersReview | null>(null)
   const [reviewingMailType, setReviewingMailType] = useState<string | null>(null)
   const [emailReview, setEmailReview] = useState<EmailReview | null>(null)
+  const [courseTypeName, setCourseTypeName] = useState('')
   const emailBodyEditorRef = useRef<HTMLDivElement | null>(null)
   const threeQuartersBodyEditorRef = useRef<HTMLDivElement | null>(null)
   const loadRequestIdRef = useRef(0)
@@ -355,6 +358,7 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
       half_date_sent: '',
       three_quarters_date_sent: '',
       final_date_sent: '',
+      keys_date_sent: '',
 
       welcome_message: false,
       quarter_message: false,
@@ -362,6 +366,7 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
       three_quarters_message: false,
       final_message: false,
       one_week_message: false,
+      keys_message: false,
 
       follow_up_date: '',
       suitability: '',
@@ -408,6 +413,8 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
   const threeQuartersMessageWatch = watch('three_quarters_message')
   const finalMessageWatch = watch('final_message')
   const oneWeekMessageWatch = watch('one_week_message')
+  const keysMessageWatch = watch('keys_message')
+  const isBonificada = courseTypeName.toLowerCase().includes('bonificad')
   useEffect(() => {
     if (!open) return
     if (!studentWatch) {
@@ -467,6 +474,17 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
         if (!tr) throw new Error('Tracing payload not found')
 
         onLoaded?.(tr)
+        const resolvedCourseTypeName = String(
+          tr.course?.course_type?.name
+          ?? tr.course?.courseType?.name
+          ?? tr.course_type
+          ?? tr.course_type_name
+          ?? ''
+        )
+        const resolvedCourseTypeId = Number(tr.course?.course_type_id ?? tr.course_type_id ?? 0)
+        setCourseTypeName(
+          resolvedCourseTypeName || (resolvedCourseTypeId === 1 ? 'Bonificado' : '')
+        )
 
         const courseObj = pick(coursesList as any, tr.course_id) ?? tr.course ?? null
         const companyObj = pick(companiesList as any, tr.company_id) ?? tr.company ?? null
@@ -531,6 +549,7 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
           half_date_sent: toInputDate(tr.half_date_sent),
           three_quarters_date_sent: toInputDate(tr.three_quarters_date_sent),
           final_date_sent: toInputDate(tr.final_date_sent),
+          keys_date_sent: toInputDate(tr.keys_date_sent),
 
           // toggles
           welcome_message: String(tr.welcome_message ?? '0') === '1',
@@ -539,6 +558,7 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
           three_quarters_message: String(tr.three_quarters_message ?? '0') === '1',
           final_message: String(tr.final_message ?? '0') === '1',
           one_week_message: String(tr.one_week_message ?? '0') === '1',
+          keys_message: String(tr.keys_message ?? '0') === '1',
 
           follow_up_date: toInputDate(tr.follow_up_date),
           suitability: tr.suitability ?? '',
@@ -598,6 +618,7 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
       formData.append('half_message', data.half_message ? '1' : '0')
       formData.append('three_quarters_message', data.three_quarters_message ? '1' : '0')
       formData.append('final_message', data.final_message ? '1' : '0')
+      formData.append('keys_message', data.keys_message ? '1' : '0')
 
       // sent dates (EDIT)
       formData.append('welcome_date_sent', toApiDate(data.welcome_date_sent))
@@ -605,6 +626,7 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
       formData.append('half_date_sent', toApiDate(data.half_date_sent))
       formData.append('three_quarters_date_sent', toApiDate(data.three_quarters_date_sent))
       formData.append('final_date_sent', toApiDate(data.final_date_sent))
+      formData.append('keys_date_sent', toApiDate(data.keys_date_sent))
 
       formData.append('observation', data.observation ?? '')
 
@@ -671,6 +693,10 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
         if (type === 'one_week') {
           setValue('one_week_message' as any, String(updatedTracing.one_week_message ?? '0') === '1')
         }
+        if (type === 'keys') {
+          setValue('keys_message', String(updatedTracing.keys_message ?? '0') === '1')
+          setValue('keys_date_sent', toInputDate(updatedTracing.keys_date_sent))
+        }
       }
 
       toast.success(response.data?.message ?? t('Email sent'))
@@ -694,14 +720,16 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
       quarter: 'quarter',
       half: 'half',
       final: 'final',
-      one_week: 'course_end_reminder'
+      one_week: 'course_end_reminder',
+      keys: 'keys'
     }
     const titles: Record<string, string> = {
       welcome: 'Correo de bienvenida',
       quarter: 'Correo del 25 %',
       half: 'Correo del 50 %',
       final: `Correo de fin: ${extraData.final_result === 'no_apto' ? 'NO APTO' : 'APTO'}`,
-      one_week: 'Correo de último día'
+      one_week: 'Correo de último día',
+      keys: 'Correo de envío de claves'
     }
     const templateType = templateTypes[type]
     if (!templateType) return
@@ -716,6 +744,27 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
       const templates = templatesResponse.data?.data?.email_templates ?? []
       const template = templates.find((item: any) => item.mail_type === templateType)
       if (!tr || !template) throw new Error('No se ha podido preparar la vista previa del correo.')
+
+      const platformUrl = String(
+        tr.course?.web_platform?.url
+        ?? tr.course?.webPlatform?.url
+        ?? tr.course?.training_action?.web_platform?.url
+        ?? tr.course?.trainingAction?.webPlatform?.url
+        ?? ''
+      ).trim()
+      if (type === 'keys' && !platformUrl) {
+        throw new Error('El curso no tiene una plataforma web asociada.')
+      }
+
+      const studentPassword = String(tr.student?.password ?? '').trim()
+      if (type === 'keys' && !studentPassword) {
+        throw new Error('El alumno no tiene contraseña configurada.')
+      }
+
+      const courseSchedule = [tr.course?.morning_schedule, tr.course?.afternoon_schedule]
+        .map((item: unknown) => String(item ?? '').trim())
+        .filter(Boolean)
+        .join(' y ') || '-'
 
       const trainingAction = tr.course?.training_action ?? tr.course?.trainingAction ?? {}
       const formativeCode = String(trainingAction.formative_action ?? '')
@@ -746,6 +795,9 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
         total_hours: trainingAction.total_hours ?? tr.total_hours ?? '-',
         course_start_date: toDisplayDate(tr.course?.beginning ?? '') || '-',
         course_end_date: toDisplayDate(tr.course?.end ?? '') || '-',
+        platform_url: platformUrl,
+        student_password: studentPassword,
+        course_schedule: courseSchedule,
         milestone_label: type === 'quarter' ? '25 %' : type === 'half' ? '50 %' : '',
         milestone_date: type === 'quarter'
           ? toDisplayDate(tr.course?.quarter_date ?? '')
@@ -1314,6 +1366,18 @@ Enhorabuena por el trabajo realizado y mucho ánimo en este último tramo.`
             <MenuItem onClick={() => sendFinalMailWithResult('apto')}>Apto</MenuItem>
             <MenuItem onClick={() => sendFinalMailWithResult('no_apto')}>No apto</MenuItem>
           </Menu>
+          {isBonificada ? (
+            <Button
+              variant='outlined'
+              disabled={loading || saving || reviewingMailType !== null || sendingMailType !== null || Boolean(keysMessageWatch)}
+              onClick={() => openEmailReview('keys')}
+              sx={{ width: '100%' }}
+            >
+              {reviewingMailType === 'keys'
+                ? 'Preparando...'
+                : sendingMailType === 'keys' ? 'Enviando...' : 'Envio claves'}
+            </Button>
+          ) : null}
 
           <Dialog
             open={Boolean(threeQuartersReview)}
@@ -1631,6 +1695,33 @@ Enhorabuena por el trabajo realizado y mucho ánimo en este último tramo.`
               )}
             />
           </Grid>
+
+          {isBonificada ? (
+            <>
+              <Grid item xs={12} md={4} />
+              <Grid item xs={12} md={4}>
+                <Controller
+                  name='keys_date_sent'
+                  control={control}
+                  render={({ field }) => renderDatePicker(field, 'Fecha envío claves')}
+                />
+              </Grid>
+              <Grid item xs={12} md={4} sx={{ display: 'flex', alignItems: 'center' }}>
+                <Controller
+                  name='keys_message'
+                  control={control}
+                  render={({ field }) => (
+                    <FormControlLabel
+                      label='Envío claves'
+                      control={
+                        <Switch checked={Boolean(field.value)} onChange={(_, c) => field.onChange(c)} disabled={!canEdit} />
+                      }
+                    />
+                  )}
+                />
+              </Grid>
+            </>
+          ) : null}
 
           {/* Test Final / Cuestionario / Aptitud */}
           <Grid item xs={12} md={4}>

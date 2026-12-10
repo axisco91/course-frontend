@@ -97,7 +97,11 @@ const getEntryOrder = (entry: any) => {
     return 4
   }
 
-  return 5
+  if (dateKind === 'final' || title.includes('calificación final') || title.includes('calificacion final')) {
+    return 5
+  }
+
+  return 6
 }
 
 const compareEntries = (a: any, b: any) => {
@@ -208,6 +212,7 @@ const CalendarTracingDialog = ({
                 tracing?.course?.course_type?.name ??
                 tracing?.course?.type?.name ??
                 '',
+              suitability: event?.meta?.suitability ?? tracing?.suitability ?? '',
               tracingId: Number(tracing?.id ?? tracing?.value)
             }
           }
@@ -332,6 +337,11 @@ const CalendarTracingDialog = ({
                     {entry.typeLabel ? (
                       <Typography variant='body2'>
                         {`${t('Type')}:`} {entry.typeLabel}
+                      </Typography>
+                    ) : null}
+                    {entry.dateKind === 'final' && entry.suitability ? (
+                      <Typography variant='body2'>
+                        Calificación: {entry.suitability === 'no_apto' ? 'No apto' : 'Apto'}
                       </Typography>
                     ) : null}
                   </Box>

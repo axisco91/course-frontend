@@ -61,8 +61,9 @@ const getEventOrder = (event: any) => {
   if (dateKind === 'half' || title.includes('50%')) return 2
   if (dateKind === 'three_quarters' || title.includes('75%')) return 3
   if (dateKind === 'end' || title.includes('fin curso') || title.endsWith(' - fin') || title.includes(' - fin contrato')) return 4
+  if (dateKind === 'final' || title.includes('calificación final') || title.includes('calificacion final')) return 5
 
-  return 5
+  return 6
 }
 
 const getEventSourcePriority = (event: any) => {

@@ -719,556 +719,633 @@ const CoursesGeneralTab: React.FC<CoursesGeneralTabProps> = ({ open, mode, cours
     <DatePickerWrapper>
       <Fragment>
       <form onSubmit={handleSubmit(onFormSubmit, onFormInvalid)}>
-        <Box sx={{ mb: 6 }}>
-          <Typography variant='h6'>{t('Course data')}</Typography>
-        </Box>
+        {/* Sección 1: Datos generales */}
+        <Box
+          sx={{
+            p: 5,
+            mb: 5,
+            border: theme => `1px solid ${theme.palette.divider}`,
+            borderRadius: 1
+          }}
+        >
+          <Typography variant='h6' sx={{ mb: 4 }}>
+            {t('Course data')}
+          </Typography>
 
-        <Grid container spacing={5}>
-          {/* name */}
-          <Grid item xs={12} md={4}>
-            <Controller
-              name='name'
-              control={control}
-              render={({ field }) => (
-                <CustomTextField
-                  fullWidth
-                  label={t('Name')}
-                  placeholder={t('Name')}
-                  {...field}
-                  disabled={disabled}
-                  error={Boolean(errors.name)}
-                  helperText={errors.name?.message}
-                />
-              )}
-            />
-          </Grid>
-
-          {/* training_action */}
-          <Grid item xs={12} md={4}>
-            <Controller
-              name='training_action'
-              control={control}
-              render={({ field }) => (
-                <Autocomplete
-                  value={field.value}
-                  onChange={(_, v) => {
-                    field.onChange(v)
-
-                    // ✅ solo pedir group si estamos creando y el usuario selecciona algo
-                    if (mode === 'create') {
-                      if (v?.id) {
-                        // cuando cambia, limpiamos group y pedimos el nuevo
-                        setValue('group', '', { shouldDirty: false })
-                        setGroupEditable(false)
-                        fetchNextGroup(Number(v.id))
-                      } else {
-                        // limpiado
-                        setValue('group', '', { shouldDirty: false })
-                        setGroupEditable(false)
-                        lastTrainingActionIdRef.current = null
-                      }
-                    }
-                  }}
-                  options={trainingActionsList}
-                  getOptionLabel={o => o?.name ?? ''}
-                  isOptionEqualToValue={(o, v) => o.id === v.id}
-                  renderOption={renderListOption}
-                  disabled={disabled}
-                  renderInput={params => (
-                    <CustomTextField
-                      {...params}
-                      label={
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Typography component='span' sx={{ fontSize: 'inherit', fontWeight: 'inherit' }}>
-                            {t('Training action')}
-                          </Typography>
-
-                          {canReadTrainingActions && field.value?.id ? (
-                            <Box
-                              role='button'
-                              aria-label={t('View')}
-                              onMouseDown={e => e.preventDefault()}
-                              onClick={e => {
-                                e.stopPropagation()
-                                openTrainingAction(field.value?.id ?? null)
-                              }}
-                              sx={{ display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }}
-                            >
-                              <Icon icon='tabler:eye' fontSize={18} />
-                            </Box>
-                          ) : null}
-                        </Box>
-                      }
-                      placeholder={t('Training action')}
-                      disabled={disabled}
-                      inputProps={autoCompleteInputProps(params)}
-                      error={Boolean(errors.training_action)}
-                      helperText={(errors.training_action as any)?.message}
-                    />
-                  )}
-                />
-              )}
-            />
-          </Grid>
-
-          {/* group */}
-          <Grid item xs={12} md={4}>
-            <Controller
-              name='group'
-              control={control}
-              render={({ field }) => (
-                <CustomTextField
-                  fullWidth
-                  label={t('Group')}
-                  placeholder={t('Group')}
-                  {...field}
-                  disabled={groupDisabled}
-                  error={Boolean((errors as any).group)}
-                  helperText={(errors as any).group?.message}
-                />
-              )}
-            />
-            {groupLoading && <FormHelperText>{t('Loading...')}</FormHelperText>}
-          </Grid>
-
-          {/* course_type */}
-          <Grid item xs={12} md={4}>
-            <Controller
-              name='course_type'
-              control={control}
-              render={({ field }) => (
-                <Autocomplete
-                  value={field.value}
-                  onChange={(_, v) => field.onChange(v)}
-                  options={courseTypesList}
-                  getOptionLabel={o => o?.name ?? ''}
-                  isOptionEqualToValue={(o, v) => o.id === v.id}
-                  renderOption={renderListOption}
-                  disabled={disabled}
-                  renderInput={params => (
-                    <CustomTextField
-                      {...params}
-                      label={t('Course type')}
-                      placeholder={t('Course type')}
-                      disabled={disabled}
-                      inputProps={autoCompleteInputProps(params)}
-                      error={Boolean(errors.course_type)}
-                      helperText={(errors.course_type as any)?.message}
-                    />
-                  )}
-                />
-              )}
-            />
-          </Grid>
-
-          {/* teacher */}
-          <Grid item xs={12} md={4}>
-            <Controller
-              name='teacher'
-              control={control}
-              render={({ field }) => (
-                <Autocomplete
-                  value={field.value}
-                  onChange={(_, v) => field.onChange(v)}
-                  options={teachersList}
-                  getOptionLabel={teacherLabel}
-                  isOptionEqualToValue={(o, v) => o.id === v.id}
-                  renderOption={renderTeacherOption}
-                  disabled={disabled}
-                  renderInput={params => (
-                    <CustomTextField
-                      {...params}
-                      label={t('Teacher')}
-                      placeholder={t('Teacher')}
-                      disabled={disabled}
-                      inputProps={autoCompleteInputProps(params)}
-                      error={Boolean(errors.teacher)}
-                      helperText={(errors.teacher as any)?.message}
-                    />
-                  )}
-                />
-              )}
-            />
-          </Grid>
-
-          <Grid item xs={12} md={4}>
-            <Controller
-              name='moodle_mode'
-              control={control}
-              render={({ field }) => (
-                <Autocomplete
-                  value={moodleModeOptions.find(option => option.id === field.value) ?? moodleModeOptions[0]}
-                  onChange={(_, value) => {
-                    field.onChange(value?.id ?? 'disabled')
-                    setValue('moodle_course', null)
-                    setValue('moodle_category', null)
-                  }}
-                  options={[...moodleModeOptions]}
-                  getOptionLabel={option => option.name}
-                  isOptionEqualToValue={(option, value) => option.id === value.id}
-                  disabled={disabled}
-                  renderInput={params => (
-                    <CustomTextField {...params} label='Integración Moodle' disabled={disabled} />
-                  )}
-                />
-              )}
-            />
-          </Grid>
-
-          {/* web platform */}
-          <Grid item xs={12} md={4}>
-            <Controller
-              name='web_platform'
-              control={control}
-              render={({ field }) => (
-                <Autocomplete
-                  value={field.value}
-                  onChange={(_, v) => {
-                    field.onChange(v)
-                    setValue('moodle_course', null)
-                    setValue('moodle_category', null)
-                  }}
-                  options={webPlatformsList}
-                  getOptionLabel={o => o?.name ?? ''}
-                  isOptionEqualToValue={(o, v) => o.id === v.id}
-                  renderOption={renderListOption}
-                  disabled={disabled || moodleMode === 'disabled'}
-                  renderInput={params => (
-                    <CustomTextField
-                      {...params}
-                      label={t('Web Platform')}
-                      placeholder={t('Web Platform')}
-                      disabled={disabled || moodleMode === 'disabled'}
-                      inputProps={autoCompleteInputProps(params)}
-                    />
-                  )}
-                />
-              )}
-            />
-          </Grid>
-
-          {moodleMode !== 'disabled' && (
-            <Grid item xs={12} md={4}>
+          <Grid container spacing={5}>
+            {/* name */}
+            <Grid item xs={12} md={5}>
               <Controller
-                name='moodle_course'
+                name='name'
+                control={control}
+                render={({ field }) => (
+                  <CustomTextField
+                    fullWidth
+                    label={t('Name')}
+                    placeholder={t('Name')}
+                    {...field}
+                    disabled={disabled}
+                    error={Boolean(errors.name)}
+                    helperText={errors.name?.message}
+                  />
+                )}
+              />
+            </Grid>
+
+            {/* training_action */}
+            <Grid item xs={12} md={5}>
+              <Controller
+                name='training_action'
                 control={control}
                 render={({ field }) => (
                   <Autocomplete
                     value={field.value}
-                    onChange={(_, value) => field.onChange(value)}
-                    options={moodleCourses}
-                    loading={moodleCoursesLoading}
-                    getOptionLabel={option => `${option.shortname} - ${option.fullname}`}
-                    isOptionEqualToValue={(option, value) => option.id === value.id}
-                    disabled={disabled || !selectedPlatform?.id}
+                    onChange={(_, v) => {
+                      field.onChange(v)
+
+                      // ✅ solo pedir group si estamos creando y el usuario selecciona algo
+                      if (mode === 'create') {
+                        if (v?.id) {
+                          // cuando cambia, limpiamos group y pedimos el nuevo
+                          setValue('group', '', { shouldDirty: false })
+                          setGroupEditable(false)
+                          fetchNextGroup(Number(v.id))
+                        } else {
+                          // limpiado
+                          setValue('group', '', { shouldDirty: false })
+                          setGroupEditable(false)
+                          lastTrainingActionIdRef.current = null
+                        }
+                      }
+                    }}
+                    options={trainingActionsList}
+                    getOptionLabel={o => o?.name ?? ''}
+                    isOptionEqualToValue={(o, v) => o.id === v.id}
+                    renderOption={renderListOption}
+                    disabled={disabled}
                     renderInput={params => (
                       <CustomTextField
                         {...params}
-                        label={moodleMode === 'automatic' ? 'Curso base Moodle' : 'Curso Moodle existente'}
-                        helperText={moodleMode === 'automatic' ? 'Se copiará sin usuarios ni matrículas.' : undefined}
+                        label={
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Typography component='span' sx={{ fontSize: 'inherit', fontWeight: 'inherit' }}>
+                              {t('Training action')}
+                            </Typography>
+
+                            {canReadTrainingActions && field.value?.id ? (
+                              <Box
+                                role='button'
+                                aria-label={t('View')}
+                                onMouseDown={e => e.preventDefault()}
+                                onClick={e => {
+                                  e.stopPropagation()
+                                  openTrainingAction(field.value?.id ?? null)
+                                }}
+                                sx={{ display: 'inline-flex', alignItems: 'center', cursor: 'pointer' }}
+                              >
+                                <Icon icon='tabler:eye' fontSize={18} />
+                              </Box>
+                            ) : null}
+                          </Box>
+                        }
+                        placeholder={t('Training action')}
+                        disabled={disabled}
+                        inputProps={autoCompleteInputProps(params)}
+                        error={Boolean(errors.training_action)}
+                        helperText={(errors.training_action as any)?.message}
                       />
                     )}
                   />
                 )}
               />
             </Grid>
-          )}
 
-          {moodleMode === 'automatic' && moodleProvisioningVersion >= 2 && (
-            <Grid item xs={12} md={4}>
+            {/* group */}
+            <Grid item xs={12} md={2}>
               <Controller
-                name='moodle_category'
+                name='group'
+                control={control}
+                render={({ field }) => (
+                  <CustomTextField
+                    fullWidth
+                    label={t('Group')}
+                    placeholder={t('Group')}
+                    {...field}
+                    disabled={groupDisabled}
+                    error={Boolean((errors as any).group)}
+                    helperText={(errors as any).group?.message}
+                  />
+                )}
+              />
+              {groupLoading && <FormHelperText>{t('Loading...')}</FormHelperText>}
+            </Grid>
+
+            {/* course_type */}
+            <Grid item xs={12} sm={6} md={3}>
+              <Controller
+                name='course_type'
                 control={control}
                 render={({ field }) => (
                   <Autocomplete
                     value={field.value}
-                    onChange={(_, value) => field.onChange(value)}
-                    options={moodleCategories}
-                    loading={moodleCategoriesLoading}
-                    getOptionLabel={option => option.path || option.name}
-                    isOptionEqualToValue={(option, value) => option.id === value.id}
-                    disabled={disabled || !selectedPlatform?.id}
+                    onChange={(_, v) => field.onChange(v)}
+                    options={courseTypesList}
+                    getOptionLabel={o => o?.name ?? ''}
+                    isOptionEqualToValue={(o, v) => o.id === v.id}
+                    renderOption={renderListOption}
+                    disabled={disabled}
                     renderInput={params => (
                       <CustomTextField
                         {...params}
-                        label='Categoría Moodle'
-                        required={moodleProvisioningVersion >= 2}
-                        helperText='El curso se creará dentro de esta categoría.'
+                        label={t('Course type')}
+                        placeholder={t('Course type')}
+                        disabled={disabled}
+                        inputProps={autoCompleteInputProps(params)}
+                        error={Boolean(errors.course_type)}
+                        helperText={(errors.course_type as any)?.message}
                       />
                     )}
                   />
                 )}
               />
             </Grid>
-          )}
 
-          {mode !== 'create' && (
+            {/* course status */}
+            <Grid item xs={12} sm={6} md={3}>
+              <Controller
+                name='course_status'
+                control={control}
+                render={({ field }) => (
+                  <Autocomplete
+                    value={field.value}
+                    onChange={(_, v) => field.onChange(v)}
+                    options={courseStatusesList}
+                    getOptionLabel={o => o?.name ?? ''}
+                    isOptionEqualToValue={(o, v) => o.id === v.id}
+                    renderOption={renderListOption}
+                    disabled={disabled}
+                    renderInput={params => (
+                      <CustomTextField
+                        {...params}
+                        label={t('Course status')}
+                        placeholder={t('Course status')}
+                        disabled={disabled}
+                        inputProps={autoCompleteInputProps(params)}
+                        error={Boolean(errors.course_status)}
+                        helperText={(errors.course_status as any)?.message}
+                      />
+                    )}
+                  />
+                )}
+              />
+            </Grid>
+
+            {/* teacher */}
+            <Grid item xs={12} sm={8} md={4}>
+              <Controller
+                name='teacher'
+                control={control}
+                render={({ field }) => (
+                  <Autocomplete
+                    value={field.value}
+                    onChange={(_, v) => field.onChange(v)}
+                    options={teachersList}
+                    getOptionLabel={teacherLabel}
+                    isOptionEqualToValue={(o, v) => o.id === v.id}
+                    renderOption={renderTeacherOption}
+                    disabled={disabled}
+                    renderInput={params => (
+                      <CustomTextField
+                        {...params}
+                        label={t('Teacher')}
+                        placeholder={t('Teacher')}
+                        disabled={disabled}
+                        inputProps={autoCompleteInputProps(params)}
+                        error={Boolean(errors.teacher)}
+                        helperText={(errors.teacher as any)?.message}
+                      />
+                    )}
+                  />
+                )}
+              />
+            </Grid>
+
+            {/* price */}
+            <Grid item xs={12} sm={4} md={2}>
+              <Controller
+                name='price'
+                control={control}
+                render={({ field }) => (
+                  <CustomTextField
+                    fullWidth
+                    type='number'
+                    label={t('Price')}
+                    placeholder={t('Price')}
+                    {...field}
+                    disabled={disabled}
+                  />
+                )}
+              />
+            </Grid>
+
+            {/* centers */}
+            <Grid item xs={12} md={6}>
+              <Controller
+                name='formation_center'
+                control={control}
+                render={({ field }) => (
+                  <Autocomplete
+                    value={field.value}
+                    onChange={(_, v) => field.onChange(v)}
+                    options={formationCentersList}
+                    getOptionLabel={o => o?.name ?? ''}
+                    isOptionEqualToValue={(o, v) => o.id === v.id}
+                    renderOption={renderListOption}
+                    disabled={disabled}
+                    renderInput={params => (
+                      <CustomTextField
+                        {...params}
+                        label={t('Formation center')}
+                        placeholder={t('Formation center')}
+                        disabled={disabled}
+                        inputProps={autoCompleteInputProps(params)}
+                      />
+                    )}
+                  />
+                )}
+              />
+            </Grid>
+
+            <Grid item xs={12} md={6}>
+              <Controller
+                name='delivery_center'
+                control={control}
+                render={({ field }) => (
+                  <Autocomplete
+                    value={field.value}
+                    onChange={(_, v) => field.onChange(v)}
+                    options={deliveryCentersList}
+                    getOptionLabel={o => o?.name ?? ''}
+                    isOptionEqualToValue={(o, v) => o.id === v.id}
+                    renderOption={renderListOption}
+                    disabled={disabled}
+                    renderInput={params => (
+                      <CustomTextField
+                        {...params}
+                        label={t('Delivery center')}
+                        placeholder={t('Delivery center')}
+                        disabled={disabled}
+                        inputProps={autoCompleteInputProps(params)}
+                      />
+                    )}
+                  />
+                )}
+              />
+            </Grid>
+
+            {/* booleans */}
             <Grid item xs={12}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                <Typography variant='body2' color={moodleSyncStatus === 'error' ? 'error' : 'text.secondary'}>
-                  Estado Moodle: {moodleSyncStatus}{moodleSyncError ? ` — ${moodleSyncError}` : ''}
-                </Typography>
-                {moodleSyncStatus === 'error' && moodleMode !== 'disabled' ? (
-                  <Button size='small' variant='tonal' onClick={retryMoodleSync} disabled={loading || saving}>
-                    Reintentar
-                  </Button>
-                ) : null}
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: { xs: 2, md: 6 } }}>
+                <Controller
+                  name='nebrija'
+                  control={control}
+                  render={({ field }) => (
+                    <FormControlLabel
+                      label={t('Nebrija')}
+                      control={
+                        <Switch
+                          checked={Boolean(field.value)}
+                          onChange={(_, c) => field.onChange(c)}
+                          disabled={disabled}
+                        />
+                      }
+                    />
+                  )}
+                />
+
+                <Controller
+                  name='outsourced'
+                  control={control}
+                  render={({ field }) => (
+                    <FormControlLabel
+                      label={t('Outsourced')}
+                      control={
+                        <Switch
+                          checked={Boolean(field.value)}
+                          onChange={(_, c) => field.onChange(c)}
+                          disabled={disabled}
+                        />
+                      }
+                    />
+                  )}
+                />
+
+                <Controller
+                  name='reactivated'
+                  control={control}
+                  render={({ field }) => (
+                    <FormControlLabel
+                      label={t('Reactivated')}
+                      control={
+                        <Switch
+                          checked={Boolean(field.value)}
+                          onChange={(_, c) => field.onChange(c)}
+                          disabled={disabled}
+                        />
+                      }
+                    />
+                  )}
+                />
               </Box>
             </Grid>
-          )}
-
-          {/* price */}
-          <Grid item xs={12} md={4}>
-            <Controller
-              name='price'
-              control={control}
-              render={({ field }) => (
-                <CustomTextField
-                  fullWidth
-                  type='number'
-                  label={t('Price')}
-                  placeholder={t('Price')}
-                  {...field}
-                  disabled={disabled}
-                />
-              )}
-            />
           </Grid>
+        </Box>
 
-          {/* beginning / end */}
-          <Grid item xs={12} md={3}>
-            <Controller
-              name='beginning'
-              control={control}
-              render={({ field }) => renderDatePicker(field, 'Beginning')}
-            />
-          </Grid>
+        {/* Sección 2: Fechas y horario */}
+        <Box
+          sx={{
+            p: 5,
+            mb: 5,
+            border: theme => `1px solid ${theme.palette.divider}`,
+            borderRadius: 1
+          }}
+        >
+          <Typography variant='h6' sx={{ mb: 4 }}>
+            Fechas y horario
+          </Typography>
 
-          <Grid item xs={12} md={3}>
-            <Controller
-              name='end'
-              control={control}
-              render={({ field }) => renderDatePicker(field, 'End')}
-            />
-          </Grid>
-
-          {/* schedules */}
-          <Grid item xs={12} md={3}>
-            <Controller
-              name='morning_schedule'
-              control={control}
-              render={({ field }) => (
-                <CustomTextField fullWidth label={t('Morning schedule')} {...field} disabled={disabled} />
-              )}
-            />
-          </Grid>
-
-          <Grid item xs={12} md={3}>
-            <Controller
-              name='afternoon_schedule'
-              control={control}
-              render={({ field }) => (
-                <CustomTextField fullWidth label={t('Afternoon schedule')} {...field} disabled={disabled} />
-              )}
-            />
-          </Grid>
-
-          {/* day switches */}
-          {(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const).map(day => (
-            <Grid key={day} item xs={12} sm={3} md={2} sx={{ display: 'flex', alignItems: 'center' }}>
+          <Grid container spacing={5}>
+            {/* beginning / end */}
+            <Grid item xs={12} sm={6} md={3}>
               <Controller
-                name={day}
+                name='beginning'
+                control={control}
+                render={({ field }) => renderDatePicker(field, 'Beginning')}
+              />
+            </Grid>
+
+            <Grid item xs={12} sm={6} md={3}>
+              <Controller
+                name='end'
+                control={control}
+                render={({ field }) => renderDatePicker(field, 'End')}
+              />
+            </Grid>
+
+            {/* schedules */}
+            <Grid item xs={12} sm={6} md={3}>
+              <Controller
+                name='morning_schedule'
                 control={control}
                 render={({ field }) => (
-                  <FormControlLabel
-                    label={t(day.charAt(0).toUpperCase() + day.slice(1))}
-                    control={
-                      <Switch
-                        checked={Boolean(field.value)}
-                        onChange={(_, checked) => field.onChange(checked)}
-                        disabled={disabled}
+                  <CustomTextField fullWidth label={t('Morning schedule')} {...field} disabled={disabled} />
+                )}
+              />
+            </Grid>
+
+            <Grid item xs={12} sm={6} md={3}>
+              <Controller
+                name='afternoon_schedule'
+                control={control}
+                render={({ field }) => (
+                  <CustomTextField fullWidth label={t('Afternoon schedule')} {...field} disabled={disabled} />
+                )}
+              />
+            </Grid>
+
+            {/* day switches */}
+            <Grid item xs={12}>
+              <Typography variant='body2' color='text.secondary' sx={{ mb: 1.5 }}>
+                Días de clase
+              </Typography>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: { xs: 2, md: 4 } }}>
+                {(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const).map(day => (
+                  <Controller
+                    key={day}
+                    name={day}
+                    control={control}
+                    render={({ field }) => (
+                      <FormControlLabel
+                        label={t(day.charAt(0).toUpperCase() + day.slice(1))}
+                        control={
+                          <Switch
+                            checked={Boolean(field.value)}
+                            onChange={(_, checked) => field.onChange(checked)}
+                            disabled={disabled}
+                          />
+                        }
                       />
-                    }
+                    )}
+                  />
+                ))}
+              </Box>
+            </Grid>
+
+            {/* milestone dates */}
+            <Grid item xs={12}>
+              <Typography variant='body2' color='text.secondary' sx={{ mb: 2 }}>
+                Fechas de seguimiento
+              </Typography>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(5, 1fr)' },
+                  gap: 5
+                }}
+              >
+                {(
+                  [
+                    ['welcome_date', 'Welcome date'],
+                    ['quarter_date', 'Quarter date'],
+                    ['half_date', 'Half date'],
+                    ['three_quarters_date', 'Three quarters date'],
+                    ['final_date', 'Final date']
+                  ] as const
+                ).map(([key, label]) => (
+                  <Box key={key}>
+                    <Controller
+                      name={key}
+                      control={control}
+                      render={({ field }) => renderDatePicker(field, label)}
+                    />
+                  </Box>
+                ))}
+              </Box>
+            </Grid>
+          </Grid>
+        </Box>
+
+        {/* Sección 3: Integración Moodle */}
+        <Box
+          sx={{
+            p: 5,
+            mb: 5,
+            border: theme => `1px solid ${theme.palette.divider}`,
+            borderRadius: 1
+          }}
+        >
+          <Typography variant='h6' sx={{ mb: 4 }}>
+            Integración Moodle
+          </Typography>
+
+          <Grid container spacing={5}>
+            <Grid item xs={12} md={4}>
+              <Controller
+                name='moodle_mode'
+                control={control}
+                render={({ field }) => (
+                  <Autocomplete
+                    value={moodleModeOptions.find(option => option.id === field.value) ?? moodleModeOptions[0]}
+                    onChange={(_, value) => {
+                      field.onChange(value?.id ?? 'disabled')
+                      setValue('moodle_course', null)
+                      setValue('moodle_category', null)
+                    }}
+                    options={[...moodleModeOptions]}
+                    getOptionLabel={option => option.name}
+                    isOptionEqualToValue={(option, value) => option.id === value.id}
+                    disabled={disabled}
+                    renderInput={params => (
+                      <CustomTextField {...params} label='Integración Moodle' disabled={disabled} />
+                    )}
                   />
                 )}
               />
             </Grid>
-          ))}
 
-          {/* centers */}
-          <Grid item xs={12} md={4}>
-            <Controller
-              name='formation_center'
-              control={control}
-              render={({ field }) => (
-                <Autocomplete
-                  value={field.value}
-                  onChange={(_, v) => field.onChange(v)}
-                  options={formationCentersList}
-                  getOptionLabel={o => o?.name ?? ''}
-                  isOptionEqualToValue={(o, v) => o.id === v.id}
-                  renderOption={renderListOption}
-                  disabled={disabled}
-                  renderInput={params => (
-                    <CustomTextField
-                      {...params}
-                      label={t('Formation center')}
-                      placeholder={t('Formation center')}
-                      disabled={disabled}
-                      inputProps={autoCompleteInputProps(params)}
-                    />
-                  )}
-                />
-              )}
-            />
-          </Grid>
-
-          <Grid item xs={12} md={4}>
-            <Controller
-              name='delivery_center'
-              control={control}
-              render={({ field }) => (
-                <Autocomplete
-                  value={field.value}
-                  onChange={(_, v) => field.onChange(v)}
-                  options={deliveryCentersList}
-                  getOptionLabel={o => o?.name ?? ''}
-                  isOptionEqualToValue={(o, v) => o.id === v.id}
-                  renderOption={renderListOption}
-                  disabled={disabled}
-                  renderInput={params => (
-                    <CustomTextField
-                      {...params}
-                      label={t('Delivery center')}
-                      placeholder={t('Delivery center')}
-                      disabled={disabled}
-                      inputProps={autoCompleteInputProps(params)}
-                    />
-                  )}
-                />
-              )}
-            />
-          </Grid>
-
-          {/* course status */}
-          <Grid item xs={12} md={4}>
-            <Controller
-              name='course_status'
-              control={control}
-              render={({ field }) => (
-                <Autocomplete
-                  value={field.value}
-                  onChange={(_, v) => field.onChange(v)}
-                  options={courseStatusesList}
-                  getOptionLabel={o => o?.name ?? ''}
-                  isOptionEqualToValue={(o, v) => o.id === v.id}
-                  renderOption={renderListOption}
-                  disabled={disabled}
-                  renderInput={params => (
-                    <CustomTextField
-                      {...params}
-                      label={t('Course status')}
-                      placeholder={t('Course status')}
-                      disabled={disabled}
-                      inputProps={autoCompleteInputProps(params)}
-                      error={Boolean(errors.course_status)}
-                      helperText={(errors.course_status as any)?.message}
-                    />
-                  )}
-                />
-              )}
-            />
-          </Grid>
-
-          {/* booleans */}
-          <Grid item xs={12} md={3} sx={{ display: 'flex', alignItems: 'center' }}>
-            <Controller
-              name='nebrija'
-              control={control}
-              render={({ field }) => (
-                <FormControlLabel
-                  label={t('Nebrija')}
-                  control={
-                    <Switch checked={Boolean(field.value)} onChange={(_, c) => field.onChange(c)} disabled={disabled} />
-                  }
-                />
-              )}
-            />
-          </Grid>
-
-          <Grid item xs={12} md={3} sx={{ display: 'flex', alignItems: 'center' }}>
-            <Controller
-              name='outsourced'
-              control={control}
-              render={({ field }) => (
-                <FormControlLabel
-                  label={t('Outsourced')}
-                  control={
-                    <Switch checked={Boolean(field.value)} onChange={(_, c) => field.onChange(c)} disabled={disabled} />
-                  }
-                />
-              )}
-            />
-          </Grid>
-
-          <Grid item xs={12} md={3} sx={{ display: 'flex', alignItems: 'center' }}>
-            <Controller
-              name='reactivated'
-              control={control}
-              render={({ field }) => (
-                <FormControlLabel
-                  label={t('Reactivated')}
-                  control={
-                    <Switch checked={Boolean(field.value)} onChange={(_, c) => field.onChange(c)} disabled={disabled} />
-                  }
-                />
-              )}
-            />
-          </Grid>
-
-          {/* milestone dates */}
-          {(
-            [
-              ['welcome_date', 'Welcome date'],
-              ['quarter_date', 'Quarter date'],
-              ['half_date', 'Half date'],
-              ['three_quarters_date', 'Three quarters date'],
-              ['final_date', 'Final date']
-            ] as const
-          ).map(([key, label]) => (
-            <Grid key={key} item xs={12} md={3}>
+            {/* web platform */}
+            <Grid item xs={12} md={4}>
               <Controller
-                name={key}
+                name='web_platform'
                 control={control}
-                render={({ field }) => renderDatePicker(field, label)}
+                render={({ field }) => (
+                  <Autocomplete
+                    value={field.value}
+                    onChange={(_, v) => {
+                      field.onChange(v)
+                      setValue('moodle_course', null)
+                      setValue('moodle_category', null)
+                    }}
+                    options={webPlatformsList}
+                    getOptionLabel={o => o?.name ?? ''}
+                    isOptionEqualToValue={(o, v) => o.id === v.id}
+                    renderOption={renderListOption}
+                    disabled={disabled || moodleMode === 'disabled'}
+                    renderInput={params => (
+                      <CustomTextField
+                        {...params}
+                        label={t('Web Platform')}
+                        placeholder={t('Web Platform')}
+                        disabled={disabled || moodleMode === 'disabled'}
+                        inputProps={autoCompleteInputProps(params)}
+                      />
+                    )}
+                  />
+                )}
               />
             </Grid>
-          ))}
 
-          {/* observation */}
-          <Grid item xs={12}>
-            <Controller
-              name='course_observation'
-              control={control as any}
-              render={({ field }: any) => (
-                <CustomTextField
-                  fullWidth
-                  multiline
-                  minRows={3}
-                  maxRows={6}
-                  label={t('Observation')}
-                  placeholder={t('Observation')}
-                  {...field}
-                  value={field.value ?? ''}
-                  disabled={disabled}
+            {moodleMode !== 'disabled' && (
+              <Grid item xs={12} md={4}>
+                <Controller
+                  name='moodle_course'
+                  control={control}
+                  render={({ field }) => (
+                    <Autocomplete
+                      value={field.value}
+                      onChange={(_, value) => field.onChange(value)}
+                      options={moodleCourses}
+                      loading={moodleCoursesLoading}
+                      getOptionLabel={option => `${option.shortname} - ${option.fullname}`}
+                      isOptionEqualToValue={(option, value) => option.id === value.id}
+                      disabled={disabled || !selectedPlatform?.id}
+                      renderInput={params => (
+                        <CustomTextField
+                          {...params}
+                          label={moodleMode === 'automatic' ? 'Curso base Moodle' : 'Curso Moodle existente'}
+                          helperText={moodleMode === 'automatic' ? 'Se copiará sin usuarios ni matrículas.' : undefined}
+                        />
+                      )}
+                    />
+                  )}
                 />
-              )}
-            />
-            {false && (
-              <FormHelperText error>{String((errors as any)?.course_observation?.message ?? '')}</FormHelperText>
+              </Grid>
+            )}
+
+            {moodleMode === 'automatic' && moodleProvisioningVersion >= 2 && (
+              <Grid item xs={12} md={4}>
+                <Controller
+                  name='moodle_category'
+                  control={control}
+                  render={({ field }) => (
+                    <Autocomplete
+                      value={field.value}
+                      onChange={(_, value) => field.onChange(value)}
+                      options={moodleCategories}
+                      loading={moodleCategoriesLoading}
+                      getOptionLabel={option => option.path || option.name}
+                      isOptionEqualToValue={(option, value) => option.id === value.id}
+                      disabled={disabled || !selectedPlatform?.id}
+                      renderInput={params => (
+                        <CustomTextField
+                          {...params}
+                          label='Categoría Moodle'
+                          required={moodleProvisioningVersion >= 2}
+                          helperText='El curso se creará dentro de esta categoría.'
+                        />
+                      )}
+                    />
+                  )}
+                />
+              </Grid>
+            )}
+
+            {mode !== 'create' && (
+              <Grid item xs={12}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                  <Typography variant='body2' color={moodleSyncStatus === 'error' ? 'error' : 'text.secondary'}>
+                    Estado Moodle: {moodleSyncStatus}{moodleSyncError ? ` — ${moodleSyncError}` : ''}
+                  </Typography>
+                  {moodleSyncStatus === 'error' && moodleMode !== 'disabled' ? (
+                    <Button size='small' variant='tonal' onClick={retryMoodleSync} disabled={loading || saving}>
+                      Reintentar
+                    </Button>
+                  ) : null}
+                </Box>
+              </Grid>
             )}
           </Grid>
-        </Grid>
+        </Box>
+
+        {/* Sección 4: Observación */}
+        <Box
+          sx={{
+            p: 5,
+            border: theme => `1px solid ${theme.palette.divider}`,
+            borderRadius: 1
+          }}
+        >
+          <Controller
+            name='course_observation'
+            control={control as any}
+            render={({ field }: any) => (
+              <CustomTextField
+                fullWidth
+                multiline
+                minRows={3}
+                maxRows={6}
+                label={t('Observation')}
+                placeholder={t('Observation')}
+                {...field}
+                value={field.value ?? ''}
+                disabled={disabled}
+              />
+            )}
+          />
+          {false && (
+            <FormHelperText error>{String((errors as any)?.course_observation?.message ?? '')}</FormHelperText>
+          )}
+        </Box>
 
         {mode !== 'view' && (
           <Box sx={{ mt: 8, display: 'flex', justifyContent: 'center', gap: 3 }}>

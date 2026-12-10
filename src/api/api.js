@@ -276,6 +276,16 @@ export const getTrainingActionFormativeAction = data =>
   authInstance.get('/training-actions/formative-action', { params: data })
 export const getTrainingActionCourses = (id, data) =>
   authInstance.get(`/training-actions/courses/${id}`, { params: data })
+export const getTrainingActionFiles = (trainingActionId, data) =>
+  authInstance.get(`/training-actions/${trainingActionId}/files`, { params: data })
+export const uploadTrainingActionFile = (trainingActionId, formData) =>
+  authInstanceWithFile.post(`/training-actions/${trainingActionId}/files`, formData)
+export const updateTrainingActionFile = (trainingActionId, fileId, data) =>
+  authInstance.put(`/training-actions/${trainingActionId}/files/${fileId}`, data)
+export const downloadTrainingActionFile = (trainingActionId, fileId) =>
+  authInstanceExport.get(`/training-actions/${trainingActionId}/files/${fileId}/download`)
+export const deleteTrainingActionFile = (trainingActionId, fileId) =>
+  authInstance.delete(`/training-actions/${trainingActionId}/files/${fileId}`)
 
 // Tareas
 export const getChoresExportExcel = data => authInstanceExport.get('/chores/export-excel', { params: data })

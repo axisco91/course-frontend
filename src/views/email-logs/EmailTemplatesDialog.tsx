@@ -42,6 +42,7 @@ type Props = {
 const variableLabels: Record<string, string> = {
   student_name: 'Nombre del alumno',
   formative_action: 'Acción formativa',
+  course_name: 'Nombre del curso',
   tutor_name: 'Profesor',
   subject_code: 'Código y grupo',
   total_hours: 'Horas totales',
@@ -63,6 +64,7 @@ const variableLabels: Record<string, string> = {
 const previewValues: Record<string, string> = {
   student_name: 'María García López',
   formative_action: '738: Prevención de riesgos laborales',
+  course_name: 'COMT042PO GESTIÓN DE COMPRAS Y PROVEEDORES',
   tutor_name: 'Ana Martínez',
   subject_code: '738/0001',
   total_hours: '60',
@@ -93,7 +95,9 @@ const EmailTemplatesDialog = ({ open, onClose }: Props) => {
   const [saving, setSaving] = useState(false)
   const [platforms, setPlatforms] = useState<Platform[]>([])
   const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(null)
+  const subjectInputRef = useRef<HTMLInputElement | null>(null)
   const bodyInputRef = useRef<HTMLTextAreaElement | null>(null)
+  const activeTargetRef = useRef<'subject' | 'body'>('body')
 
   const selectedTemplate = useMemo(
     () => templates.find(template => template.mail_type === selectedType) ?? null,
@@ -136,13 +140,20 @@ const EmailTemplatesDialog = ({ open, onClose }: Props) => {
     setBodyHtml(selectedTemplate.body_html)
   }, [selectedTemplate])
 
-  const insertVariable = (variable: string) => {
+  const insertVariable = (variable: string, target: 'subject' | 'body' = activeTargetRef.current) => {
     const token = `{{${variable}}}`
-    const input = bodyInputRef.current
-    const start = input?.selectionStart ?? bodyHtml.length
+    const isSubject = target === 'subject'
+    const input = isSubject ? subjectInputRef.current : bodyInputRef.current
+    const currentValue = isSubject ? subject : bodyHtml
+    const start = input?.selectionStart ?? currentValue.length
     const end = input?.selectionEnd ?? start
-    const next = `${bodyHtml.slice(0, start)}${token}${bodyHtml.slice(end)}`
-    setBodyHtml(next)
+    const next = `${currentValue.slice(0, start)}${token}${currentValue.slice(end)}`
+
+    if (isSubject) {
+      setSubject(next)
+    } else {
+      setBodyHtml(next)
+    }
 
     requestAnimationFrame(() => {
       input?.focus()
@@ -150,10 +161,13 @@ const EmailTemplatesDialog = ({ open, onClose }: Props) => {
     })
   }
 
-  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+  const handleDrop = (event: DragEvent<HTMLDivElement>, target: 'subject' | 'body') => {
     event.preventDefault()
     const variable = event.dataTransfer.getData('text/email-variable')
-    if (variable) insertVariable(variable)
+    if (variable) {
+      activeTargetRef.current = target
+      insertVariable(variable, target)
+    }
   }
 
   const handleSave = async () => {
@@ -241,12 +255,16 @@ const EmailTemplatesDialog = ({ open, onClose }: Props) => {
             <Grid item xs={12} md={9}>
               {selectedTemplate && (
                 <Stack spacing={4}>
-                  <CustomTextField
-                    fullWidth
-                    label='Asunto'
-                    value={subject}
-                    onChange={event => setSubject(event.target.value)}
-                  />
+                  <Box onDrop={event => handleDrop(event, 'subject')} onDragOver={event => event.preventDefault()}>
+                    <CustomTextField
+                      fullWidth
+                      label='Asunto'
+                      value={subject}
+                      onChange={event => setSubject(event.target.value)}
+                      onFocus={() => { activeTargetRef.current = 'subject' }}
+                      inputRef={subjectInputRef}
+                    />
+                  </Box>
 
                   <Box>
                     <Typography variant='subtitle2' sx={{ mb: 2 }}>Variables disponibles</Typography>
@@ -266,7 +284,7 @@ const EmailTemplatesDialog = ({ open, onClose }: Props) => {
                     </Stack>
                   </Box>
 
-                  <Box onDrop={handleDrop} onDragOver={event => event.preventDefault()}>
+                  <Box onDrop={event => handleDrop(event, 'body')} onDragOver={event => event.preventDefault()}>
                     <CustomTextField
                       fullWidth
                       multiline
@@ -274,6 +292,7 @@ const EmailTemplatesDialog = ({ open, onClose }: Props) => {
                       label='Contenido HTML'
                       value={bodyHtml}
                       onChange={event => setBodyHtml(event.target.value)}
+                      onFocus={() => { activeTargetRef.current = 'body' }}
                       inputRef={bodyInputRef}
                       helperText='Se permiten párrafos, saltos de línea, negrita, cursiva y listas.'
                     />

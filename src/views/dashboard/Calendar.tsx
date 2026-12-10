@@ -10,7 +10,14 @@ import { AuthContext } from 'src/context/AuthContext'
 import { useDispatch, useSelector } from 'react-redux'
 import { RootState } from 'src/reducers/types/types'
 
-import { calendarKinds, getCalendarPresentation, CalendarKind } from './calendarPresentation'
+import {
+  calendarCourseTypes,
+  CalendarCourseType,
+  calendarKinds,
+  CalendarKind,
+  getCalendarPresentation,
+  resolveEventCourseType
+} from './calendarPresentation'
 import CalendarTracingDialog from './CalendarTracingDialog'
 import CalendarChoresDialog from './CalendarChoresDialog'
 import TracingsModal from 'src/views/tracings/TracingsModal'
@@ -62,7 +69,11 @@ const getEventOrder = (event: any) => {
     return 4
   }
 
-  return 5
+  if (dateKind === 'final' || title.includes('calificación final') || title.includes('calificacion final')) {
+    return 5
+  }
+
+  return 6
 }
 
 const compareCalendarEvents = (a: any, b: any) => {
@@ -201,10 +212,27 @@ const Calendar = () => {
   }, [fetchCalendarEvents])
 
   const filteredEvents = useMemo(() => {
-    const normalizedFilter = removeAccents(filter.toLowerCase())
+    const normalizedFilter = removeAccents(filter.toLowerCase()).trim()
     const byText = !normalizedFilter
       ? events
-      : events.filter(ev => removeAccents(String(ev?.title ?? '').toLowerCase()).includes(normalizedFilter))
+      : events.filter(ev => {
+          const courseTypeKey = resolveEventCourseType(ev)
+          const courseTypeLabel = courseTypeKey ? calendarCourseTypes[courseTypeKey].label : ''
+          const searchable = [
+            ev?.title,
+            ev?.meta?.tracing?.course_type,
+            ev?.meta?.tracing?.company_name,
+            ev?.meta?.tracing?.course_name,
+            ev?.meta?.raw?.course_type,
+            ev?.meta?.raw?.company_name,
+            ev?.meta?.raw?.course_name,
+            courseTypeLabel
+          ]
+            .filter(Boolean)
+            .join(' ')
+
+          return removeAccents(searchable.toLowerCase()).includes(normalizedFilter)
+        })
 
     const filtered = byText
       .filter(ev =>
@@ -349,21 +377,49 @@ const Calendar = () => {
           <Box aria-label='Leyenda del calendario' sx={{ mb: 4 }}>
             <Typography variant='subtitle2' sx={{ mb: 2, fontWeight: 700 }}>Leyenda de eventos</Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
-              {(['start', 'end', 'contract_start', 'contract_end',
-                ...(displayData === 'tracings' ? ['quarter', 'half', 'three_quarters'] : [])] as CalendarKind[]).map(kind => {
-                const visual = calendarKinds[kind]
+              {displayData === 'tracings' ? (
+                <>
+                  {(['bonificado', 'cfa', 'privado', 'oferta'] as CalendarCourseType[]).map(courseType => {
+                    const visual = calendarCourseTypes[courseType]
 
-                return (
-                  <Box key={kind} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 1,
-                    borderRadius: 1, backgroundColor: visual.background, color: visual.text,
-                    borderLeft: `4px solid ${visual.color}`, fontSize: 12 }}>
-                    {visual.label}
-                  </Box>
-                )
-              })}
+                    return (
+                      <Box key={courseType} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 1,
+                        borderRadius: 1, backgroundColor: visual.background, color: visual.text,
+                        borderLeft: `4px solid ${visual.color}`, fontSize: 12 }}>
+                        {visual.label}
+                      </Box>
+                    )
+                  })}
+                  {(['contract_start', 'contract_end'] as CalendarKind[]).map(kind => {
+                    const visual = calendarKinds[kind]
+
+                    return (
+                      <Box key={kind} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 1,
+                        borderRadius: 1, backgroundColor: visual.background, color: visual.text,
+                        borderLeft: `4px solid ${visual.color}`, fontSize: 12 }}>
+                        {visual.label}
+                      </Box>
+                    )
+                  })}
+                </>
+              ) : (
+                (['start', 'end', 'contract_start', 'contract_end'] as CalendarKind[]).map(kind => {
+                  const visual = calendarKinds[kind]
+
+                  return (
+                    <Box key={kind} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 1,
+                      borderRadius: 1, backgroundColor: visual.background, color: visual.text,
+                      borderLeft: `4px solid ${visual.color}`, fontSize: 12 }}>
+                      {visual.label}
+                    </Box>
+                  )
+                })
+              )}
             </Box>
             <Typography variant='caption' component='p' sx={{ mt: 2 }} color='text.secondary'>
-              El color indica el tipo de evento. Las etiquetas indican su estado. Pulsa un evento para ver el detalle del día.
+              {displayData === 'tracings'
+                ? 'El color indica el tipo de curso (o inicio/fin de contrato). El título indica el hito y las etiquetas su estado. Pulsa un evento para ver el detalle del día.'
+                : 'El color indica el tipo de evento. Las etiquetas indican su estado. Pulsa un evento para ver el detalle del día.'}
             </Typography>
             <Typography variant='caption' component='p' color='text.secondary'>
               {displayData === 'tracings'
@@ -437,7 +493,7 @@ const Calendar = () => {
                       </Typography>
 
                       {dayEvents.map((event, index) => {
-                        const presentation = getCalendarPresentation(event, dayjs().format('YYYY-MM-DD'))
+                        const presentation = getCalendarPresentation(event, dayjs().format('YYYY-MM-DD'), displayData)
 
                         return (
                         <Box

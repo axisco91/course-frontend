@@ -689,6 +689,9 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
         if (type === 'final') {
           setValue('final_message', String(updatedTracing.final_message ?? '0') === '1')
           setValue('final_date_sent', toInputDate(updatedTracing.final_date_sent))
+          if (updatedTracing.suitability !== undefined) {
+            setValue('suitability', updatedTracing.suitability ?? '')
+          }
         }
         if (type === 'one_week') {
           setValue('one_week_message' as any, String(updatedTracing.one_week_message ?? '0') === '1')
@@ -770,6 +773,7 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
       const formativeCode = String(trainingAction.formative_action ?? '')
       const formativeName = String(trainingAction.name ?? '')
       const formativeAction = formativeName || formativeCode || tr.course?.name || ''
+      const courseName = String(tr.course?.name ?? '').trim() || formativeAction
       const courseTeacherName = [tr.course?.teacher?.name, tr.course?.teacher?.surname]
         .filter(Boolean)
         .join(' ')
@@ -790,6 +794,7 @@ const TracingsGeneralTab: React.FC<TracingsGeneralTabProps> = ({ open, mode, tra
       const previewVariables = {
         student_name: [tr.student?.name, tr.student?.surname].filter(Boolean).join(' '),
         formative_action: formativeAction,
+        course_name: courseName,
         tutor_name: tutorName,
         subject_code: [formativeCode, tr.course?.group].filter(Boolean).join('/'),
         total_hours: trainingAction.total_hours ?? tr.total_hours ?? '-',
@@ -947,6 +952,7 @@ Enhorabuena por el trabajo realizado y mucho ánimo en este último tramo.`
       const formativeCode = String(trainingAction.formative_action ?? '')
       const formativeName = String(trainingAction.name ?? '')
       const formativeAction = formativeName || formativeCode || tr.course?.name || ''
+      const courseName = String(tr.course?.name ?? '').trim() || formativeAction
       const previewTutorName = String(
         tr.training_contract_element?.training_tutor
         || [tr.course?.teacher?.name, tr.course?.teacher?.surname].filter(Boolean).join(' ')
@@ -955,6 +961,7 @@ Enhorabuena por el trabajo realizado y mucho ánimo en este último tramo.`
       const previewVariables = {
         student_name: [tr.student?.name, tr.student?.surname].filter(Boolean).join(' '),
         formative_action: formativeAction,
+        course_name: courseName,
         tutor_name: previewTutorName,
         subject_code: [formativeCode, tr.course?.group].filter(Boolean).join('/'),
         course_end_date: courseEndDate,

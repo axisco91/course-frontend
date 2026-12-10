@@ -19,6 +19,7 @@ import { RootState } from 'src/reducers/types/types'
 import { useTranslation } from 'react-i18next'
 import TrainingActionsGeneralTab from './TrainingActionsGeneralTab'
 import TrainingActionsCoursesTable from './TrainingActionsCoursesTable'
+import TrainingActionsFilesTab from './TrainingActionsFilesTab'
 
 type Mode = 'view' | 'edit' | 'create'
 
@@ -79,8 +80,9 @@ const TrainingActionsModal: React.FC<TrainingActionsModalProps> = ({
   const isCreate = mode === 'create'
   const hasId = Boolean(trainingActionId)
 
-  // ✅ Courses tab enabled only if not create and has id
+  // ✅ Courses and Files tabs enabled only if not create and has id
   const coursesEnabled = !isCreate && hasId
+  const filesEnabled = !isCreate && hasId
 
   // reset tab + title when opening/changing entity
   useEffect(() => {
@@ -108,11 +110,11 @@ const TrainingActionsModal: React.FC<TrainingActionsModalProps> = ({
     setModeUi(mode)
   }, [open, mode, canUpdate])
 
-  // if Courses not available, force General
+  // if Courses or Files not available, force General
   useEffect(() => {
     if (!open) return
-    if (!coursesEnabled && tab === 1) setTab(0)
-  }, [open, coursesEnabled, tab])
+    if ((!coursesEnabled && tab === 1) || (!filesEnabled && tab === 2)) setTab(0)
+  }, [open, coursesEnabled, filesEnabled, tab])
 
   const effectiveMode: Mode = isCreate ? 'create' : canUpdate ? modeUi : 'view'
 
@@ -149,6 +151,7 @@ const TrainingActionsModal: React.FC<TrainingActionsModalProps> = ({
         <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Tab label={t('General')} />
           <Tab label={t('Courses')} disabled={!coursesEnabled} />
+          <Tab label={t('Files')} disabled={!filesEnabled} />
         </Tabs>
 
         {/* Toggle only in General and not create */}
@@ -185,6 +188,13 @@ const TrainingActionsModal: React.FC<TrainingActionsModalProps> = ({
         <TabPanel value={tab} index={1}>
           {open && coursesEnabled && tab === 1 && (
             <TrainingActionsCoursesTable open={open} trainingActionId={trainingActionId!} />
+          )}
+        </TabPanel>
+
+        {/* 2 - Files */}
+        <TabPanel value={tab} index={2}>
+          {open && filesEnabled && tab === 2 && (
+            <TrainingActionsFilesTab open={open} trainingActionId={trainingActionId!} />
           )}
         </TabPanel>
       </DialogContent>

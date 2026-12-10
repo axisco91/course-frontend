@@ -4,8 +4,8 @@ export const calendarKinds = {
   start: { label: 'Inicio de formación / curso', color: '#2563eb', background: '#eff6ff', text: '#1e3a8a' },
   end: { label: 'Fin de formación / curso', color: '#c2410c', background: '#fff7ed', text: '#7c2d12' },
   final: { label: 'Calificación final (Apto / No apto)', color: '#15803d', background: '#f0fdf4', text: '#14532d' },
-  contract_start: { label: 'Inicio de contrato', color: '#7c3aed', background: '#f5f3ff', text: '#4c1d95' },
-  contract_end: { label: 'Fin de contrato', color: '#7c3aed', background: '#f5f3ff', text: '#4c1d95' },
+  contract_start: { label: 'Inicio de contrato', color: '#16a34a', background: '#f0fdf4', text: '#14532d' },
+  contract_end: { label: 'Fin de contrato', color: '#dc2626', background: '#fef2f2', text: '#7f1d1d' },
   quarter: { label: 'Seguimiento 25 %', color: '#0f766e', background: '#f0fdfa', text: '#134e4a' },
   half: { label: 'Seguimiento 50 %', color: '#0f766e', background: '#f0fdfa', text: '#134e4a' },
   three_quarters: { label: 'Seguimiento 75 %', color: '#0f766e', background: '#f0fdfa', text: '#134e4a' },
@@ -16,9 +16,9 @@ export type CalendarKind = keyof typeof calendarKinds
 
 export const calendarCourseTypes = {
   bonificado: { label: 'Bonificado', color: '#0284c7', background: '#f0f9ff', text: '#0c4a6e' },
-  cfa: { label: 'CFA', color: '#ea580c', background: '#fff7ed', text: '#7c2d12' },
+  cfa: { label: 'CFA', color: '#fb8c00', background: '#fff3e0', text: '#92400e' },
   privado: { label: 'Privado', color: '#db2777', background: '#fdf2f8', text: '#831843' },
-  oferta: { label: 'Oferta', color: '#15803d', background: '#f0fdf4', text: '#14532d' },
+  oferta: { label: 'Oferta', color: '#7c3aed', background: '#f5f3ff', text: '#4c1d95' },
   other: { label: 'Otro curso', color: '#475569', background: '#f8fafc', text: '#334155' }
 }
 

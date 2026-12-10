@@ -250,6 +250,10 @@ const CoursesGeneralTab: React.FC<CoursesGeneralTabProps> = ({ open, mode, cours
   )
   const deliveryCentersList = useMemo(() => (Array.isArray(deliveryCenters) ? deliveryCenters : []), [deliveryCenters])
   const courseStatusesList = useMemo(() => (Array.isArray(courseStatuses) ? courseStatuses : []), [courseStatuses])
+  const defaultPendingStatus = useMemo(
+    () => courseStatusesList.find(s => String(s?.name ?? '').trim().toUpperCase() === 'PENDIENTE') ?? null,
+    [courseStatusesList]
+  )
 
   // ✅ setting automatic_groups (si no existe, lo tratamos como 0)
   const isAutoGroups = useMemo(() => {
@@ -452,7 +456,10 @@ const CoursesGeneralTab: React.FC<CoursesGeneralTabProps> = ({ open, mode, cours
     if (!open) return
 
     if (mode === 'create') {
-      reset(defaultValues)
+      reset({
+        ...defaultValues,
+        course_status: defaultPendingStatus
+      })
       setMoodleProvisioningVersion(2)
       setMoodleCourses([])
       setMoodleCategories([])
@@ -566,59 +573,56 @@ const CoursesGeneralTab: React.FC<CoursesGeneralTabProps> = ({ open, mode, cours
 
     setSaving(true)
     try {
-      const formData = new FormData()
-
-      formData.append('name', data.name ?? '')
-      formData.append('training_action_id', data.training_action?.id != null ? String(data.training_action.id) : '')
-
       // ✅ Normalizar group manual a mínimo 4 dígitos (0001)
       let groupToSend = String(data.group ?? '')
       if (groupEditable && /^\d+$/.test(groupToSend)) {
         groupToSend = String(parseInt(groupToSend, 10)).padStart(4, '0')
       }
-      formData.append('group', groupToSend)
 
-      formData.append('course_type_id', data.course_type?.id != null ? String(data.course_type.id) : '')
-      formData.append('teacher_id', data.teacher?.id != null ? String(data.teacher.id) : '')
-      formData.append('web_platform_id', data.web_platform?.id != null ? String(data.web_platform.id) : '')
-      formData.append('moodle_mode', data.moodle_mode)
-      formData.append('moodle_category_id', data.moodle_category?.id != null ? String(data.moodle_category.id) : '')
-      if (data.moodle_mode === 'manual' && data.moodle_course?.id) {
-        formData.append('moodle_course_id', String(data.moodle_course.id))
+      const payload: Record<string, any> = {
+        name: data.name ?? '',
+        training_action_id: data.training_action?.id ?? null,
+        group: groupToSend,
+        course_type_id: data.course_type?.id ?? null,
+        teacher_id: data.teacher?.id ?? null,
+        web_platform_id: data.web_platform?.id ?? null,
+        moodle_mode: data.moodle_mode,
+        moodle_category_id: data.moodle_category?.id ?? null,
+        ...(data.moodle_mode === 'manual' && data.moodle_course?.id ? { moodle_course_id: data.moodle_course.id } : {}),
+
+        nebrija: data.nebrija ? '1' : '0',
+
+        beginning: data.beginning || null,
+        end: data.end || null,
+
+        morning_schedule: data.morning_schedule ?? '',
+        afternoon_schedule: data.afternoon_schedule ?? '',
+
+        monday: data.monday ? '1' : '0',
+        tuesday: data.tuesday ? '1' : '0',
+        wednesday: data.wednesday ? '1' : '0',
+        thursday: data.thursday ? '1' : '0',
+        friday: data.friday ? '1' : '0',
+        saturday: data.saturday ? '1' : '0',
+        sunday: data.sunday ? '1' : '0',
+
+        formation_center_id: data.formation_center?.id ?? null,
+        delivery_center_id: data.delivery_center?.id ?? null,
+
+        outsourced: data.outsourced ? '1' : '0',
+        course_observation: data.course_observation ?? '',
+
+        reactivated: data.reactivated ? '1' : '0',
+
+        welcome_date: data.welcome_date || null,
+        quarter_date: data.quarter_date || null,
+        half_date: data.half_date || null,
+        three_quarters_date: data.three_quarters_date || null,
+        final_date: data.final_date || null,
+
+        course_status_id: data.course_status?.id ?? null,
+        price: data.price ?? ''
       }
-
-      formData.append('nebrija', data.nebrija ? '1' : '0')
-
-      formData.append('beginning', data.beginning ?? '')
-      formData.append('end', data.end ?? '')
-
-      formData.append('morning_schedule', data.morning_schedule ?? '')
-      formData.append('afternoon_schedule', data.afternoon_schedule ?? '')
-
-      formData.append('monday', data.monday ? '1' : '0')
-      formData.append('tuesday', data.tuesday ? '1' : '0')
-      formData.append('wednesday', data.wednesday ? '1' : '0')
-      formData.append('thursday', data.thursday ? '1' : '0')
-      formData.append('friday', data.friday ? '1' : '0')
-      formData.append('saturday', data.saturday ? '1' : '0')
-      formData.append('sunday', data.sunday ? '1' : '0')
-
-      formData.append('formation_center_id', data.formation_center?.id != null ? String(data.formation_center.id) : '')
-      formData.append('delivery_center_id', data.delivery_center?.id != null ? String(data.delivery_center.id) : '')
-
-      formData.append('outsourced', data.outsourced ? '1' : '0')
-      formData.append('course_observation', data.course_observation ?? '')
-
-      formData.append('reactivated', data.reactivated ? '1' : '0')
-
-      formData.append('welcome_date', data.welcome_date ?? '')
-      formData.append('quarter_date', data.quarter_date ?? '')
-      formData.append('half_date', data.half_date ?? '')
-      formData.append('three_quarters_date', data.three_quarters_date ?? '')
-      formData.append('final_date', data.final_date ?? '')
-
-      formData.append('course_status_id', data.course_status?.id != null ? String(data.course_status.id) : '')
-      formData.append('price', String(data.price ?? ''))
 
       if (data.moodle_mode === 'automatic') {
         if (!data.training_action?.id || !data.web_platform?.id || !data.moodle_course?.id) {
@@ -634,7 +638,7 @@ const CoursesGeneralTab: React.FC<CoursesGeneralTabProps> = ({ open, mode, cours
       }
 
       if (mode === 'create') {
-        const response = await createCourse(formData)
+        const response = await createCourse(payload)
         if (!response.data?.success) {
           throw new Error(response.data?.message || 'No se ha podido crear el curso.')
         }
@@ -655,7 +659,7 @@ const CoursesGeneralTab: React.FC<CoursesGeneralTabProps> = ({ open, mode, cours
           }
         }
       } else if (mode === 'edit' && courseId) {
-        const response = await editCourse(courseId, formData)
+        const response = await editCourse(courseId, payload)
         if (!response.data?.success) {
           throw new Error(response.data?.message || 'No se ha podido guardar el curso.')
         }

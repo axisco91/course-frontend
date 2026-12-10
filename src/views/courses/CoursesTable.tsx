@@ -31,6 +31,23 @@ import { courseActions } from 'src/reducers/courses/CourseReducer'
 
 type SortType = 'asc' | 'desc' | undefined | null
 
+const getStatusChipColor = (
+  statusName?: string | null
+): 'success' | 'warning' | 'info' | 'error' | 'default' => {
+  const normalized = String(statusName ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toUpperCase()
+
+  if (normalized === 'PENDIENTE') return 'warning'
+  if (normalized === 'IMPARTICION') return 'info'
+  if (normalized === 'FINALIZADO') return 'success'
+  if (normalized === 'ANULADO') return 'error'
+
+  return 'default'
+}
+
 const CoursesTable = () => {
   const { t } = useTranslation()
   const dispatch = useDispatch()
@@ -143,13 +160,13 @@ const CoursesTable = () => {
         headerAlign: 'center',
         align: 'center',
         renderCell: (params: GridRenderCellParams) => {
-          const statusVal = Number(params.row?.course_status ?? params.row?.status ?? 0)
-          const isImplanted = statusVal === 1
+          const label = params.row?.course_status?.name ?? params.row?.course_status_name ?? ''
+          if (!label) return <Typography variant='body2'>-</Typography>
 
           return (
             <Chip
-              label={isImplanted ? t('Implanted') : t('Pending')}
-              color={isImplanted ? 'success' : 'warning'}
+              label={label}
+              color={getStatusChipColor(label)}
               variant='filled'
               size='small'
               sx={{ fontWeight: 600, minWidth: 95 }}
